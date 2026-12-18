@@ -1,0 +1,241 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Softmax 数几次</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#F3F5F8; --paper:#FFFFFF; --ink:#1B2430; --muted:#66707E; --line:#D5DBE4;
+  --acc:#1F6F8B; --acc-soft:#D9EBF2; --hot:#D08A1C; --hot-soft:#FBEBD0; --dead:#E6E9EE; --dead-ink:#A5AEBB;
+  --h1:#1F6F8B; --h2:#7A4FB5; --h3:#2E8B57;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#13171D; --paper:#1C2129; --ink:#E8ECF1; --muted:#98A2B0; --line:#333B47;
+    --acc:#6FB7D3; --acc-soft:#1E3A47; --hot:#F0B24F; --hot-soft:#4A3610; --dead:#242B35; --dead-ink:#5C6774;
+    --h1:#6FB7D3; --h2:#B18CE6; --h3:#6FCB93;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#13171D; --paper:#1C2129; --ink:#E8ECF1; --muted:#98A2B0; --line:#333B47;
+  --acc:#6FB7D3; --acc-soft:#1E3A47; --hot:#F0B24F; --hot-soft:#4A3610; --dead:#242B35; --dead-ink:#5C6774;
+  --h1:#6FB7D3; --h2:#B18CE6; --h3:#6FCB93;
+}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC",sans-serif;font-size:17px;line-height:1.6;padding-block:32px 64px;padding-inline:16px}
+main{max-width:720px;margin:0 auto;display:grid;gap:40px}
+h1,h2{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:2.4rem}
+h2{font-size:1.6rem;color:var(--acc)}
+p{margin:0;max-width:34em}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-family:"JetBrains Mono",monospace}
+.scene{display:grid;gap:14px}
+.pic{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;overflow-x:auto}
+.pic svg{display:block;width:100%;max-width:100%;height:auto;font-family:"Noto Sans SC",sans-serif}
+.mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.big{font-family:"JetBrains Mono",monospace;font-size:2rem;font-weight:700;color:var(--acc)}
+.answer{background:var(--acc-soft);border-radius:14px;padding:20px 22px;display:grid;gap:8px}
+.answer .big{font-size:2.6rem;line-height:1.1}
+.note{color:var(--muted);font-size:.95rem}
+.calc{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:14px}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.sliders label{display:grid;gap:4px;font-size:.95rem}
+.sliders input{width:100%;accent-color:var(--acc)}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.tile{border-top:3px solid var(--line);padding-top:8px}
+.tile.k{border-color:var(--acc)}
+.tile .v{font-family:"JetBrains Mono",monospace;font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{font-size:.85rem;color:var(--muted)}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--hot-soft);color:var(--hot);font-size:.85rem;font-weight:700}
+svg text{fill:var(--ink)}
+svg .mu{fill:var(--muted)}
+svg .cell{fill:var(--paper);stroke:var(--line)}
+svg .hot{fill:var(--hot-soft);stroke:var(--hot);stroke-width:2}
+svg .dead{fill:var(--dead);stroke:var(--line)}
+svg .deadtxt{fill:var(--dead-ink)}
+svg .ln{stroke:var(--line);fill:none}
+svg .arr{stroke:var(--acc);fill:none;stroke-width:2}
+svg .accfill{fill:var(--acc)}
+svg .hottxt{fill:var(--hot);font-weight:700}
+svg .h1{fill:var(--h1)} svg .h2{fill:var(--h2)} svg .h3{fill:var(--h3)}
+input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){ .pic{transition:border-color .2s} }
+</style>
+<main>
+
+<header class="scene">
+  <div class="eyebrow">ELI5 · 注意力里的 softmax</div>
+  <h1>序列长 T，H 个 head，每个 head D 维，softmax 算几次？</h1>
+  <div class="answer">
+    <div class="big">H × T 次</div>
+    <p>对，一层、一条序列就是 H × T 次。每一次 softmax 吃进一行 T 个分数，吐出一行 T 个权重。D 不影响次数。</p>
+  </div>
+</header>
+
+<section class="scene">
+  <h2>1. 一个 head 里，softmax 是"按行"做的</h2>
+  <p>把 T 个 query 和 T 个 key 两两打分，得到一张 T × T 的分数表。softmax 一次只处理表里的<span class="tag">一行</span>：让这一行加起来等于 1。</p>
+  <div class="pic">
+    <svg viewBox="0 0 640 300" role="img" aria-label="一张 4 乘 4 分数表，第 2 行被高亮，箭头指向一行 softmax 后的权重">
+      <text x="20" y="28" font-size="15" class="mu">T = 4 时，一个 head 的分数表（行 = 谁在问，列 = 问谁）</text>
+      <text x="82" y="60" font-size="13" class="mu">key 1</text><text x="142" y="60" font-size="13" class="mu">key 2</text><text x="202" y="60" font-size="13" class="mu">key 3</text><text x="262" y="60" font-size="13" class="mu">key 4</text>
+      <text x="20" y="98" font-size="13" class="mu">q 1</text>
+      <text x="20" y="158" font-size="13" class="mu">q 2</text>
+      <text x="20" y="218" font-size="13" class="mu">q 3</text>
+      <text x="20" y="278" font-size="13" class="mu">q 4</text>
+      <g>
+        <rect x="70" y="72" width="56" height="52" rx="6" class="cell"/><rect x="130" y="72" width="56" height="52" rx="6" class="cell"/><rect x="190" y="72" width="56" height="52" rx="6" class="cell"/><rect x="250" y="72" width="56" height="52" rx="6" class="cell"/>
+        <rect x="70" y="132" width="56" height="52" rx="6" class="hot"/><rect x="130" y="132" width="56" height="52" rx="6" class="hot"/><rect x="190" y="132" width="56" height="52" rx="6" class="hot"/><rect x="250" y="132" width="56" height="52" rx="6" class="hot"/>
+        <rect x="70" y="192" width="56" height="52" rx="6" class="cell"/><rect x="130" y="192" width="56" height="52" rx="6" class="cell"/><rect x="190" y="192" width="56" height="52" rx="6" class="cell"/><rect x="250" y="192" width="56" height="52" rx="6" class="cell"/>
+        <rect x="70" y="252" width="56" height="52" rx="6" class="cell"/><rect x="130" y="252" width="56" height="52" rx="6" class="cell"/><rect x="190" y="252" width="56" height="52" rx="6" class="cell"/><rect x="250" y="252" width="56" height="52" rx="6" class="cell"/>
+      </g>
+      <g font-size="15" font-family="JetBrains Mono, monospace" text-anchor="middle">
+        <text x="98" y="164" class="hottxt">2.0</text><text x="158" y="164" class="hottxt">1.0</text><text x="218" y="164" class="hottxt">0.0</text><text x="278" y="164" class="hottxt">-1</text>
+      </g>
+      <path d="M318 158 C 360 158, 360 158, 400 158" class="arr" marker-end="url(#a1)"/>
+      <defs><marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="accfill"/></marker></defs>
+      <text x="358" y="146" font-size="13" text-anchor="middle" class="accfill" style="font-weight:700">softmax</text>
+      <g>
+        <rect x="410" y="132" width="52" height="52" rx="6" class="hot"/><rect x="466" y="132" width="52" height="52" rx="6" class="hot"/><rect x="522" y="132" width="52" height="52" rx="6" class="hot"/><rect x="578" y="132" width="52" height="52" rx="6" class="hot"/>
+      </g>
+      <g font-size="14" font-family="JetBrains Mono, monospace" text-anchor="middle">
+        <text x="436" y="164" class="hottxt">.64</text><text x="492" y="164" class="hottxt">.24</text><text x="548" y="164" class="hottxt">.09</text><text x="604" y="164" class="hottxt">.03</text>
+      </g>
+      <text x="520" y="210" font-size="13" text-anchor="middle" class="mu">这一行加起来 = 1</text>
+      <text x="520" y="232" font-size="13" text-anchor="middle" class="mu">这就是"1 次 softmax"</text>
+      <text x="520" y="270" font-size="13" text-anchor="middle" class="mu">4 行 → 4 次 → 每个 head T 次</text>
+    </svg>
+  </div>
+</section>
+
+<section class="scene">
+  <h2>2. H 个 head 各有一张表，互不共用</h2>
+  <p>每个 head 都有自己的 T × T 表，每张表都要按行做 T 次。所以一共 H 张表 × T 行。</p>
+  <div class="pic">
+    <svg viewBox="0 0 640 250" role="img" aria-label="三张 4 乘 4 的表并排，各标注 4 次，合计 12 次">
+      <g>
+        <g transform="translate(20,40)">
+          <text x="64" y="-10" font-size="14" text-anchor="middle" class="h1" style="font-weight:700">head 1</text>
+          <rect x="0" y="0" width="128" height="128" rx="10" class="cell"/>
+          <line x1="0" y1="32" x2="128" y2="32" class="ln"/><line x1="0" y1="64" x2="128" y2="64" class="ln"/><line x1="0" y1="96" x2="128" y2="96" class="ln"/>
+          <line x1="32" y1="0" x2="32" y2="128" class="ln"/><line x1="64" y1="0" x2="64" y2="128" class="ln"/><line x1="96" y1="0" x2="96" y2="128" class="ln"/>
+          <text x="140" y="20" font-size="12" class="mu">←1</text><text x="140" y="52" font-size="12" class="mu">←2</text><text x="140" y="84" font-size="12" class="mu">←3</text><text x="140" y="116" font-size="12" class="mu">←4</text>
+          <text x="64" y="160" font-size="15" text-anchor="middle" font-family="JetBrains Mono, monospace" style="font-weight:700">T = 4 次</text>
+        </g>
+        <g transform="translate(220,40)">
+          <text x="64" y="-10" font-size="14" text-anchor="middle" class="h2" style="font-weight:700">head 2</text>
+          <rect x="0" y="0" width="128" height="128" rx="10" class="cell"/>
+          <line x1="0" y1="32" x2="128" y2="32" class="ln"/><line x1="0" y1="64" x2="128" y2="64" class="ln"/><line x1="0" y1="96" x2="128" y2="96" class="ln"/>
+          <line x1="32" y1="0" x2="32" y2="128" class="ln"/><line x1="64" y1="0" x2="64" y2="128" class="ln"/><line x1="96" y1="0" x2="96" y2="128" class="ln"/>
+          <text x="140" y="20" font-size="12" class="mu">←1</text><text x="140" y="52" font-size="12" class="mu">←2</text><text x="140" y="84" font-size="12" class="mu">←3</text><text x="140" y="116" font-size="12" class="mu">←4</text>
+          <text x="64" y="160" font-size="15" text-anchor="middle" font-family="JetBrains Mono, monospace" style="font-weight:700">T = 4 次</text>
+        </g>
+        <g transform="translate(420,40)">
+          <text x="64" y="-10" font-size="14" text-anchor="middle" class="h3" style="font-weight:700">head 3</text>
+          <rect x="0" y="0" width="128" height="128" rx="10" class="cell"/>
+          <line x1="0" y1="32" x2="128" y2="32" class="ln"/><line x1="0" y1="64" x2="128" y2="64" class="ln"/><line x1="0" y1="96" x2="128" y2="96" class="ln"/>
+          <line x1="32" y1="0" x2="32" y2="128" class="ln"/><line x1="64" y1="0" x2="64" y2="128" class="ln"/><line x1="96" y1="0" x2="96" y2="128" class="ln"/>
+          <text x="140" y="20" font-size="12" class="mu">←1</text><text x="140" y="52" font-size="12" class="mu">←2</text><text x="140" y="84" font-size="12" class="mu">←3</text><text x="140" y="116" font-size="12" class="mu">←4</text>
+          <text x="64" y="160" font-size="15" text-anchor="middle" font-family="JetBrains Mono, monospace" style="font-weight:700">T = 4 次</text>
+        </g>
+      </g>
+      <text x="320" y="235" font-size="18" text-anchor="middle" font-family="JetBrains Mono, monospace" class="accfill" style="font-weight:700">H × T = 3 × 4 = 12 次</text>
+    </svg>
+  </div>
+</section>
+
+<section class="scene">
+  <h2>3. D 去哪了？它管"一格分数怎么算"，不管"算几行"</h2>
+  <p>表里每一格是一个 D 维 q 和一个 D 维 k 的点积。D 变大，算每格更贵；但表还是 T × T，行数不变，softmax 次数不变。</p>
+  <div class="pic">
+    <svg viewBox="0 0 640 210" role="img" aria-label="一格分数由 D 维 q 与 k 点积得到，D 只改变每格的成本">
+      <text x="20" y="30" font-size="15" class="mu">表里的一格：</text>
+      <g transform="translate(40,50)">
+        <text x="0" y="22" font-size="14">q</text>
+        <rect x="20" y="4" width="26" height="26" rx="4" class="cell"/><rect x="50" y="4" width="26" height="26" rx="4" class="cell"/><rect x="80" y="4" width="26" height="26" rx="4" class="cell"/><rect x="110" y="4" width="26" height="26" rx="4" class="cell"/>
+        <text x="150" y="22" font-size="14">·</text>
+        <text x="170" y="22" font-size="14">k</text>
+        <rect x="190" y="4" width="26" height="26" rx="4" class="cell"/><rect x="220" y="4" width="26" height="26" rx="4" class="cell"/><rect x="250" y="4" width="26" height="26" rx="4" class="cell"/><rect x="280" y="4" width="26" height="26" rx="4" class="cell"/>
+        <text x="322" y="22" font-size="14">=</text>
+        <rect x="345" y="0" width="56" height="34" rx="6" class="hot"/>
+        <text x="373" y="23" font-size="14" text-anchor="middle" class="hottxt">1 个数</text>
+        <path d="M20 44 L136 44" class="arr"/><text x="78" y="62" font-size="13" text-anchor="middle" class="accfill">D = 4 个乘法</text>
+      </g>
+      <g transform="translate(40,140)">
+        <rect x="0" y="0" width="270" height="52" rx="10" class="cell"/>
+        <text x="135" y="22" font-size="13" text-anchor="middle" class="mu">D 变大 →</text>
+        <text x="135" y="42" font-size="14" text-anchor="middle">每格更贵，格数不变</text>
+        <rect x="300" y="0" width="290" height="52" rx="10" class="cell"/>
+        <text x="445" y="22" font-size="13" text-anchor="middle" class="mu">softmax 次数 →</text>
+        <text x="445" y="42" font-size="14" text-anchor="middle" font-family="JetBrains Mono, monospace" style="font-weight:700">还是 H × T</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="scene">
+  <h2>4. 加上 causal mask：次数不变，每次变短</h2>
+  <p>GPT 只准往前看，第 i 行右边的格子被填成负无穷，权重变 0。行数还是 T，所以还是 T 次；只是第 i 行真正"活着"的格子只有 i 个。</p>
+  <div class="pic">
+    <svg viewBox="0 0 640 240" role="img" aria-label="下三角有效的 4 乘 4 表，每行活格数 1 2 3 4，合计 10">
+      <g transform="translate(60,30)">
+        <g>
+          <rect x="0" y="0" width="44" height="44" rx="6" class="hot"/><rect x="48" y="0" width="44" height="44" rx="6" class="dead"/><rect x="96" y="0" width="44" height="44" rx="6" class="dead"/><rect x="144" y="0" width="44" height="44" rx="6" class="dead"/>
+          <rect x="0" y="48" width="44" height="44" rx="6" class="hot"/><rect x="48" y="48" width="44" height="44" rx="6" class="hot"/><rect x="96" y="48" width="44" height="44" rx="6" class="dead"/><rect x="144" y="48" width="44" height="44" rx="6" class="dead"/>
+          <rect x="0" y="96" width="44" height="44" rx="6" class="hot"/><rect x="48" y="96" width="44" height="44" rx="6" class="hot"/><rect x="96" y="96" width="44" height="44" rx="6" class="hot"/><rect x="144" y="96" width="44" height="44" rx="6" class="dead"/>
+          <rect x="0" y="144" width="44" height="44" rx="6" class="hot"/><rect x="48" y="144" width="44" height="44" rx="6" class="hot"/><rect x="96" y="144" width="44" height="44" rx="6" class="hot"/><rect x="144" y="144" width="44" height="44" rx="6" class="hot"/>
+        </g>
+        <g font-size="13" text-anchor="middle" class="deadtxt">
+          <text x="70" y="27">−∞</text><text x="118" y="27">−∞</text><text x="166" y="27">−∞</text>
+          <text x="118" y="75">−∞</text><text x="166" y="75">−∞</text>
+          <text x="166" y="123">−∞</text>
+        </g>
+        <g font-size="14" font-family="JetBrains Mono, monospace">
+          <text x="210" y="27">第 1 行：1 个活格 → 1 次</text>
+          <text x="210" y="75">第 2 行：2 个活格 → 1 次</text>
+          <text x="210" y="123">第 3 行：3 个活格 → 1 次</text>
+          <text x="210" y="171">第 4 行：4 个活格 → 1 次</text>
+        </g>
+      </g>
+      <text x="320" y="228" font-size="15" text-anchor="middle" class="mu">每 head 仍是 T 次；exp 的总个数从 T² 降到 T(T+1)/2</text>
+    </svg>
+  </div>
+</section>
+
+<section class="scene">
+  <h2>5. 记账表：谁乘谁</h2>
+  <p>把三个"数"分开记：做几次、每次多长、每格多贵。</p>
+  <div class="calc">
+    <div class="sliders">
+      <label>序列长 T：<span class="mono" id="tv">8</span><input type="range" id="t" min="1" max="64" value="8"></label>
+      <label>head 数 H：<span class="mono" id="hv">4</span><input type="range" id="h" min="1" max="16" value="4"></label>
+      <label>每 head 维度 D：<span class="mono" id="dv">16</span><input type="range" id="d" min="1" max="128" value="16"></label>
+    </div>
+    <div class="out">
+      <div class="tile k"><div class="v" id="o1">32</div><div class="l">softmax 次数 = H × T（一层）</div></div>
+      <div class="tile"><div class="v" id="o2">8</div><div class="l">每次 softmax 的长度 = T</div></div>
+      <div class="tile"><div class="v" id="o3">144</div><div class="l">causal 下 exp 总个数 = H × T(T+1)/2</div></div>
+      <div class="tile"><div class="v" id="o4">4096</div><div class="l">打分乘法数 = H × T² × D（D 只进这里）</div></div>
+    </div>
+    <p class="note">再乘层数 L 才是整个模型。推理时带 KV cache 生成第 t 个新 token：只加 1 行，即每层 H 次 softmax，每次长 t。代码里 <span class="mono">softmax(scores, dim=-1)</span> 对 [B, H, T, T] 只调用一次，但内部就是 B × H × T 行各做一次。</p>
+  </div>
+</section>
+
+</main>
+<script>
+(function(){
+  var t=document.getElementById('t'),h=document.getElementById('h'),d=document.getElementById('d');
+  function f(n){return n.toLocaleString('en-US');}
+  function upd(){
+    var T=+t.value,H=+h.value,D=+d.value;
+    document.getElementById('tv').textContent=T;document.getElementById('hv').textContent=H;document.getElementById('dv').textContent=D;
+    document.getElementById('o1').textContent=f(H*T);
+    document.getElementById('o2').textContent=f(T);
+    document.getElementById('o3').textContent=f(H*T*(T+1)/2);
+    document.getElementById('o4').textContent=f(H*T*T*D);
+  }
+  [t,h,d].forEach(function(el){el.addEventListener('input',upd);});
+  upd();
+})();
+</script>
+
+</body></html>

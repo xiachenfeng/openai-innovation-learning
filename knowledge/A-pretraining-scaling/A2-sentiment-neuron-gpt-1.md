@@ -285,7 +285,7 @@ $$
 
 本卡相关的 Artifact 页面，全表见 [[artifacts]]（私有链接，需登录 claude.ai）。
 
-- [A2 GPT-1 图板](https://claude.ai/artifact/JA8AYXzSxbitKPRk1qqtXa)（本节图板，2026-09-17）：探针冻结图、两阶段参数共享图、训练循环图。对应 全卡。
+- [A2 GPT-1 图板](https://claude.ai/artifact/JA8AYXzSxbitKPRk1qqtXa) · [本地](../../artifacts/files/V-06.html)（本节图板，2026-09-17）：探针冻结图、两阶段参数共享图、训练循环图。对应 全卡。
 
 ## 掌握证据
 

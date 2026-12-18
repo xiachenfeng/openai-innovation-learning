@@ -1,0 +1,240 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>一个 nat 有多惊讶</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{
+  --ground:#EDF0F6; --panel:#FFFFFF; --ink:#18203A; --muted:#5A6482;
+  --line:#D3D9E6; --accent:#3346D3; --accent-soft:#DDE2FB; --hot:#E8A300; --hot-soft:#FFF1CC;
+  --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#10131C; --panel:#191D2A; --ink:#E7EAF4; --muted:#98A1BD;
+    --line:#2C3346; --accent:#8C9BFF; --accent-soft:#262E55; --hot:#FFC23D; --hot-soft:#3A2F12;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#10131C; --panel:#191D2A; --ink:#E7EAF4; --muted:#98A1BD;
+  --line:#2C3346; --accent:#8C9BFF; --accent-soft:#262E55; --hot:#FFC23D; --hot-soft:#3A2F12;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.6;padding:0 16px}
+main{max-width:860px;margin:0 auto;padding-block:40px 80px;display:grid;gap:28px}
+h1{font-size:clamp(34px,7vw,60px);font-weight:900;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:clamp(24px,4.4vw,32px);font-weight:900;margin:0;text-wrap:balance;line-height:1.25}
+p{margin:0}
+.lede{font-size:clamp(18px,3vw,22px);color:var(--muted);max-width:34em}
+.mono{font-family:var(--mono)}
+.big{font-family:var(--mono);font-weight:700;color:var(--accent)}
+.hot{color:var(--hot)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:grid;gap:16px}
+.tag{font-size:13px;letter-spacing:.14em;color:var(--muted);font-weight:700}
+.cap{color:var(--muted);font-size:15px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--sans);fill:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=range]:focus-visible,button:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.readout{font-family:var(--mono);font-size:clamp(22px,4vw,30px);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--ground);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.dots{display:grid;grid-template-columns:repeat(13,1fr);gap:6px;max-width:420px}
+.dot{aspect-ratio:1;border-radius:50%;background:var(--line);transition:background .25s}
+.dot.on{background:var(--hot)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:8px;text-align:center}
+.card .readout{color:var(--accent)}
+.formula{font-family:var(--mono);font-size:clamp(18px,3.4vw,24px);background:var(--accent-soft);border-radius:10px;padding:14px 18px;overflow-x:auto;white-space:nowrap}
+.sum{font-size:clamp(18px,3vw,21px);font-weight:700;border-left:4px solid var(--hot);padding-left:14px}
+@media (max-width:560px){.two{grid-template-columns:1fr}.step{padding:18px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<main>
+  <header style="display:grid;gap:14px">
+    <h1>loss = 4.2 nats/token<br>到底在说什么？</h1>
+    <p class="lede">一句话：<b>平均每猜一个 token，模型被「吓了」多大一跳。</b>下面五张图。</p>
+  </header>
+
+  <!-- 1 -->
+  <section class="step" aria-labelledby="s1">
+    <span class="tag">图 1 · 模型在下注</span>
+    <h2 id="s1">猜下一个字：「To be or not to b<span class="hot">?</span>」</h2>
+    <svg id="bets" viewBox="0 0 640 230" role="img" aria-label="模型给候选字符分配的概率柱状图，正确答案 e 得到 0.60"></svg>
+    <p class="cap">模型把 100% 的筹码分给所有字符。答案揭晓是 <b class="mono">e</b>——它押了 60%。</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="step" aria-labelledby="s2">
+    <span class="tag">图 2 · 惊讶值</span>
+    <h2 id="s2">押得越少，揭晓时越惊讶</h2>
+    <div class="formula">惊讶 = −ln( 押在正确答案上的概率 )</div>
+    <svg id="curve" viewBox="0 0 640 300" role="img" aria-label="惊讶值随概率变化的曲线"></svg>
+    <label for="p" class="cap">拖一下：模型押在正确答案上的概率</label>
+    <input id="p" type="range" min="0.005" max="1" step="0.005" value="0.6">
+    <div class="row"><span class="readout">p = <span id="pv">0.60</span></span><span class="readout">→ <span class="big" id="sv">0.51</span> nats</span></div>
+    <p class="cap">押满 100% → 0，不惊讶。押 1/65（瞎猜）→ 4.17。押 0 → 无穷大。</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="step" aria-labelledby="s3">
+    <span class="tag">图 3 · 单位</span>
+    <h2 id="s3">nat 和 bit：同一把尺子，刻度不同</h2>
+    <div class="two">
+      <div class="card">
+        <svg viewBox="0 0 200 120" aria-hidden="true"><circle cx="100" cy="60" r="46" fill="var(--hot-soft)" stroke="var(--hot)" stroke-width="4"/><text x="100" y="72" text-anchor="middle" font-size="36" font-weight="900">½</text></svg>
+        <div>用 <b class="mono">log₂</b> 量 → 单位叫 <b>bit</b></div>
+        <div class="readout">猜硬币 = 1 bit</div>
+      </div>
+      <div class="card">
+        <svg viewBox="0 0 200 120" aria-hidden="true"><circle cx="100" cy="60" r="46" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="4"/><text x="100" y="72" text-anchor="middle" font-size="36" font-weight="900">1/e</text></svg>
+        <div>用 <b class="mono">ln</b>（底是 e）量 → 单位叫 <b>nat</b></div>
+        <div class="readout">猜硬币 = 0.693 nat</div>
+      </div>
+    </div>
+    <svg id="ruler" viewBox="0 0 640 120" role="img" aria-label="bit 与 nat 对照刻度尺"></svg>
+    <p class="cap">PyTorch 的 <span class="mono">cross_entropy</span> 用的是 ln，所以打印出来是 nats。换成 bits：除以 0.693。</p>
+  </section>
+
+  <!-- 4 -->
+  <section class="step" aria-labelledby="s4">
+    <span class="tag">图 4 · per token</span>
+    <h2 id="s4">每个 token 各惊讶一次，取平均</h2>
+    <svg id="tokens" viewBox="0 0 640 260" role="img" aria-label="五个字符各自的惊讶值柱，以及平均线"></svg>
+    <p class="cap">一个 batch 里有 64×128 个 token，每个都算一次惊讶，平均起来就是屏幕上那个 loss。所以单位是 <b>nats / token</b>。</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="step" aria-labelledby="s5">
+    <span class="tag">图 5 · 翻译成人话</span>
+    <h2 id="s5">loss = L，就像在 e<sup>L</sup> 个字符里闭眼瞎猜</h2>
+    <div class="chips" role="group" aria-label="你的 E1 训练里的几个时刻">
+      <button type="button" data-l="4.22" aria-pressed="true">E1 刚初始化 4.22</button>
+      <button type="button" data-l="2.645">训练 100 步 2.645</button>
+      <button type="button" data-l="1.5">目标 1.5</button>
+      <button type="button" data-l="0">完美 0</button>
+    </div>
+    <label for="L" class="cap">或者自己拖</label>
+    <input id="L" type="range" min="0" max="4.3" step="0.01" value="4.22">
+    <div class="row"><span class="readout">L = <span id="lv">4.22</span></span><span class="readout">→ 像在 <span class="big" id="nv">68</span> 个里瞎猜</span></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <p class="cap">65 个点 = tinyshakespeare 的 65 个字符。刚初始化时 loss ≈ ln 65 = 4.17，亮满——纯瞎猜。训练就是把亮着的点一个个关掉。</p>
+  </section>
+
+  <!-- 6 -->
+  <section class="step" aria-labelledby="s6">
+    <span class="tag">图 6 · bit 的人话</span>
+    <h2 id="s6">loss = L bits，就像要问 L 个「是/否」问题</h2>
+    <svg id="halving" viewBox="0 0 640 250" role="img" aria-label="每问一个是否问题，候选字符减半：64、32、16、8、4、2、1"></svg>
+    <div class="two">
+      <div class="card"><div class="cap">E1 刚初始化</div><div class="readout">4.22 nats = 6.09 bits</div><div>≈ 问 6 个是/否问题<br>2⁶ = 64 ≈ 65 个字符</div></div>
+      <div class="card"><div class="cap">E1 目标</div><div class="readout">1.5 nats = 2.16 bits</div><div>≈ 问 2 个多问题<br>2²·¹⁶ ≈ 4.5 选 1</div></div>
+    </div>
+    <p class="cap">e<sup>nats</sup> 和 2<sup>bits</sup> 算出来是同一个数：换的只是刻度。bit 版多了一个用处：问题数就是压缩后每个字符要占的比特数。</p>
+  </section>
+
+  <section class="step" style="background:var(--hot-soft);border-color:var(--hot)">
+    <p class="sum">记住三件事</p>
+    <p>① 1 nat 的惊讶 ≈ 正确答案只拿到 1/e ≈ 37% 的概率。</p>
+    <p>② 1 nat = 1.44 bit；loss 1.5 nats/char ≈ 2.16 bits/char，也就是压缩这段文字每字符要 2.16 bit。</p>
+    <p>③ e<sup>loss</sup> 叫 <b>困惑度</b>（perplexity）：「相当于在几个选项里犹豫」。</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  function el(tag,attrs,parent,txt){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;parent&&parent.appendChild(e);return e;}
+
+  // 1. bets
+  const bets=[["e",.60],["a",.10],["u",.08],["y",.05],["o",.04],["i",.03],["其余",.10]];
+  const b=document.getElementById("bets");
+  const bw=70,gap=18,x0=40,base=190,H=160;
+  bets.forEach(([c,p],i)=>{
+    const x=x0+i*(bw+gap),h=p/0.6*H*0.95;
+    el("rect",{x,y:base-h,width:bw,height:h,rx:6,fill:i===0?"var(--hot)":"var(--line)"},b);
+    el("text",{x:x+bw/2,y:base-h-8,"text-anchor":"middle","font-size":16,"font-weight":700},b,Math.round(p*100)+"%");
+    el("text",{x:x+bw/2,y:base+26,"text-anchor":"middle","font-size":20,"font-weight":i===0?900:400,style:"font-family:var(--mono)"},b,c);
+  });
+  el("line",{x1:30,x2:630,y1:base,y2:base,stroke:"var(--muted)","stroke-width":1.5},b);
+
+  // 2. curve
+  const c=document.getElementById("curve");
+  const cx0=60,cx1=620,cy0=260,cy1=20,ymax=5.5;
+  const X=p=>cx0+p*(cx1-cx0), Y=s=>cy0-Math.min(s,ymax)/ymax*(cy0-cy1);
+  for(let s=0;s<=5;s++){el("line",{x1:cx0,x2:cx1,y1:Y(s),y2:Y(s),stroke:"var(--line)"},c);el("text",{x:cx0-12,y:Y(s)+5,"text-anchor":"end","font-size":14,fill:"var(--muted)"},c,s);}
+  [0,.25,.5,.75,1].forEach(p=>el("text",{x:X(p),y:cy0+22,"text-anchor":"middle","font-size":14},c,p));
+  el("text",{x:cx1,y:cy0+42,"text-anchor":"end","font-size":13,fill:"var(--muted)"},c,"押在正确答案上的概率 p →");
+  el("text",{x:cx0,y:12,"font-size":13,fill:"var(--muted)"},c,"惊讶（nats）");
+  let d="";for(let i=0;i<=400;i++){const p=0.004+i/400*(1-0.004);d+=(i?"L":"M")+X(p).toFixed(1)+","+Y(-Math.log(p)).toFixed(1);}
+  el("path",{d,fill:"none",stroke:"var(--accent)","stroke-width":3.5},c);
+  const vg=el("line",{stroke:"var(--hot)","stroke-width":2,"stroke-dasharray":"5 5"},c);
+  const hg=el("line",{stroke:"var(--hot)","stroke-width":2,"stroke-dasharray":"5 5"},c);
+  const knob=el("circle",{r:9,fill:"var(--hot)",stroke:"var(--panel)","stroke-width":3},c);
+  const pin=document.getElementById("p"),pv=document.getElementById("pv"),sv=document.getElementById("sv");
+  function upd(){const p=+pin.value,s=-Math.log(p);pv.textContent=p.toFixed(p<.1?3:2);sv.textContent=s.toFixed(2);
+    knob.setAttribute("cx",X(p));knob.setAttribute("cy",Y(s));
+    vg.setAttribute("x1",X(p));vg.setAttribute("x2",X(p));vg.setAttribute("y1",cy0);vg.setAttribute("y2",Y(s));
+    hg.setAttribute("x1",cx0);hg.setAttribute("x2",X(p));hg.setAttribute("y1",Y(s));hg.setAttribute("y2",Y(s));}
+  pin.addEventListener("input",upd);upd();
+
+  // 3. ruler
+  const r=document.getElementById("ruler");const rx0=40,rx1=620,maxBit=6,RX=bit=>rx0+bit/maxBit*(rx1-rx0);
+  el("line",{x1:rx0,x2:rx1,y1:60,y2:60,stroke:"var(--ink)","stroke-width":2},r);
+  el("text",{x:rx0-8,y:36,"text-anchor":"end","font-size":14,fill:"var(--hot)","font-weight":700},r,"bit");
+  el("text",{x:rx0-8,y:98,"text-anchor":"end","font-size":14,fill:"var(--accent)","font-weight":700},r,"nat");
+  for(let i=0;i<=maxBit;i++){el("line",{x1:RX(i),x2:RX(i),y1:44,y2:60,stroke:"var(--hot)","stroke-width":2.5},r);el("text",{x:RX(i),y:36,"text-anchor":"middle","font-size":14},r,i);}
+  const maxNat=maxBit*Math.LN2;
+  for(let n=0;n<=Math.floor(maxNat);n++){const x=RX(n/Math.LN2);el("line",{x1:x,x2:x,y1:60,y2:76,stroke:"var(--accent)","stroke-width":2.5},r);el("text",{x,y:98,"text-anchor":"middle","font-size":14},r,n);}
+
+  // 4. tokens
+  const t=document.getElementById("tokens");
+  const toks=[["t",.30],["o",.55],["␣",.70],["b",.20],["e",.60]];
+  const tb=200,tH=160,tmax=2,tw=80,tg=34,tx0=70;
+  const TY=s=>tb-s/tmax*tH;
+  let sum=0;
+  toks.forEach(([ch,p],i)=>{const s=-Math.log(p);sum+=s;const x=tx0+i*(tw+tg);
+    el("rect",{x,y:TY(s),width:tw,height:tb-TY(s),rx:6,fill:"var(--accent)"},t);
+    el("text",{x:x+tw/2,y:TY(s)-8,"text-anchor":"middle","font-size":15,"font-weight":700},t,s.toFixed(2));
+    el("text",{x:x+tw/2,y:tb+26,"text-anchor":"middle","font-size":22,"font-weight":900,style:"font-family:var(--mono)"},t,ch);
+    el("text",{x:x+tw/2,y:tb+48,"text-anchor":"middle","font-size":13,fill:"var(--muted)"},t,"p="+p);
+  });
+  const mean=sum/toks.length;
+  el("line",{x1:tx0-20,x2:tx0+5*(tw+tg)-tg+10,y1:TY(mean),y2:TY(mean),stroke:"var(--hot)","stroke-width":3,"stroke-dasharray":"8 6"},t);
+  el("text",{x:tx0-24,y:TY(mean)+5,"text-anchor":"end","font-size":14,"font-weight":900,fill:"var(--hot)"},t,"平均");
+  el("text",{x:tx0-24,y:TY(mean)+22,"text-anchor":"end","font-size":14,"font-weight":900,fill:"var(--hot)"},t,mean.toFixed(2));
+  el("line",{x1:40,x2:630,y1:tb,y2:tb,stroke:"var(--muted)","stroke-width":1.5},t);
+
+  // 5. dots
+  const dots=document.getElementById("dots");for(let i=0;i<65;i++){const d=document.createElement("div");d.className="dot";dots.appendChild(d);}
+  const Lin=document.getElementById("L"),lv=document.getElementById("lv"),nv=document.getElementById("nv");
+  const chips=[...document.querySelectorAll(".chips button")];
+  function updL(){const L=+Lin.value,n=Math.exp(L);lv.textContent=L.toFixed(2);nv.textContent=n<10?n.toFixed(1):Math.round(n);
+    const on=Math.min(65,Math.round(n));[...dots.children].forEach((d,i)=>d.classList.toggle("on",i<on));
+    chips.forEach(b=>b.setAttribute("aria-pressed",Math.abs(+b.dataset.l-L)<.005?"true":"false"));}
+  Lin.addEventListener("input",updL);
+  chips.forEach(b=>b.addEventListener("click",()=>{Lin.value=b.dataset.l;updL();}));
+  updL();
+
+  // 6. halving
+  const hv=document.getElementById("halving");
+  for(let k=0;k<=6;k++){
+    const n=64>>k,x=20+k*88,cols=Math.ceil(Math.sqrt(n)),cell=Math.min(9,64/cols),rows=Math.ceil(n/cols);
+    const gw=cols*cell,gx=x+(64-gw)/2,gy=40+(64-rows*cell)/2;
+    for(let i=0;i<n;i++){el("circle",{cx:gx+(i%cols)*cell+cell/2,cy:gy+Math.floor(i/cols)*cell+cell/2,r:Math.max(1.8,cell*0.36),fill:k===6?"var(--hot)":"var(--accent)"},hv);}
+    el("text",{x:x+32,y:150,"text-anchor":"middle","font-size":20,"font-weight":900,style:"font-family:var(--mono)"},hv,n);
+    el("text",{x:x+32,y:176,"text-anchor":"middle","font-size":13,fill:"var(--muted)"},hv,k===0?"候选":"问了 "+k+" 个");
+    if(k<6)el("text",{x:x+76,y:78,"text-anchor":"middle","font-size":18,fill:"var(--hot)","font-weight":900},hv,"→");
+  }
+  el("text",{x:320,y:222,"text-anchor":"middle","font-size":15,fill:"var(--muted)"},hv,"每个是/否问题砍掉一半候选 = 1 bit");
+})();
+</script>
+
+</body></html>

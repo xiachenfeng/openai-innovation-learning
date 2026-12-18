@@ -7,7 +7,7 @@ status: canonical
 mastery: 0
 importance: 5
 created: 2026-10-15
-updated: 2026-10-23
+updated: 2026-10-25
 source_check: 2026-10-15
 sources:
   - https://arxiv.org/abs/1706.03741
@@ -639,7 +639,7 @@ flowchart TB
 
 ### 11.9 PPO 与 next-token 预测怎么配合：几个模型、每个 token 记什么、前向几次更新几次（2026-10-16 追问）
 
-**结论：** PPO 没有换掉 next-token 预测。策略的"动作"就是 LM head 的下一个 token softmax，PPO 只是把 SFT 里每个 token 权重为 1 的 $\log\pi_\theta(a_t\mid s_t)$ 换成权重为优势 $\hat A_t$、再乘概率比 $\rho_t$ 的版本。整页图见 [PPO × Next-token 训练图板](https://claude.ai/artifact/KcFkoErwZppVLoMdy22Ho3)，下面只留结论与一张入卡图。
+**结论：** PPO 没有换掉 next-token 预测。策略的"动作"就是 LM head 的下一个 token softmax，PPO 只是把 SFT 里每个 token 权重为 1 的 $\log\pi_\theta(a_t\mid s_t)$ 换成权重为优势 $\hat A_t$、再乘概率比 $\rho_t$ 的版本。整页图见 [PPO × Next-token 训练图板](https://claude.ai/artifact/KcFkoErwZppVLoMdy22Ho3) · [本地](../../artifacts/files/V-26.html)，下面只留结论与一张入卡图。
 
 **配合点有三处。** 第一，动作分布本身：rollout 时策略逐 token 采样，用的就是预训练同一个 softmax；第二，初始化：策略、参考模型都从 SFT（交叉熵训出来的）复制；第三，正则项：InstructGPT 的 PPO-ptx 把预训练交叉熵按系数加回 PPO 目标（Ouyang 等 2022 §3.5）。
 
@@ -671,7 +671,7 @@ flowchart TB
 
 ### 11.10 价值模型怎么进 loss；是不是每个 token 一个分、衰减拟合最终分、越靠前权重越高（2026-10-16 追问）
 
-**结论：** 价值模型走两条路进 loss，只有一条有梯度；每个位置的目标不是"衰减后的最终分"而是"从这个位置往后实际拿到的回报"；loss 里各位置等权，末尾信号往前传时按 $\lambda$ 衰减，所以前面的 token 分到的末尾信号更少，不是更多。图见 [PPO × Next-token 训练图板](https://claude.ai/artifact/KcFkoErwZppVLoMdy22Ho3) 第 06b 块。
+**结论：** 价值模型走两条路进 loss，只有一条有梯度；每个位置的目标不是"衰减后的最终分"而是"从这个位置往后实际拿到的回报"；loss 里各位置等权，末尾信号往前传时按 $\lambda$ 衰减，所以前面的 token 分到的末尾信号更少，不是更多。图见 [PPO × Next-token 训练图板](https://claude.ai/artifact/KcFkoErwZppVLoMdy22Ho3) · [本地](../../artifacts/files/V-26.html) 第 06b 块。
 
 **两条路。** 路一：rollout 时的 $V_{\mathrm{old}}(s_t)$ 当基线，$\hat A_t$ 由 $\delta_t = r_t + \gamma V_{\mathrm{old}}(s_{t+1}) - V_{\mathrm{old}}(s_t)$ 递推而来，进策略 loss $-\min(\rho_t\hat A_t,\ \mathrm{clip}(\rho_t)\hat A_t)$ 时 $\hat A_t$ 是常数（`detach`），梯度不回流价值模型。路二：update 时重算 $V_\phi(s_t)$，与账本上的目标 $R_t = \hat A_t + V_{\mathrm{old}}(s_t)$ 做平方误差 $L^{VF}_t = (V_\phi(s_t) - R_t)^2$（PPO 论文式 (9) 的 $L^{VF}$），对回答位置做 mask 后等权平均。InstructGPT 的价值模型是单独一份（从 RM 初始化，附录 C.4），两个 loss 各改各的参数；PPO 原论文共享主干时按 $c_1$ 加权相加（§11.4）。开源实现还常加 value clipping：把 $V_\phi$ 限制在 $V_{\mathrm{old}} \pm \epsilon$ 内取更悲观的一边，这是 baselines 代码里的做法，论文未写。
 
@@ -1137,6 +1137,53 @@ flowchart TB
 
 **与本卡的关系。** 从 [[B1-ppo-human-preferences-2017]] 到 o1，公开可确认的变化只有一条：奖励从"人类成对比较训出的 RM"（§2.1）变成"可验证的结果 + 判官"，优化目标从单轮回答变成可延长的长 CoT。优化器那条线（PPO → ?）在官方资料里是断的。
 
+### 11.22 GAE 机制图板：δ 怎么叠成 Â，λ 在切换什么（2026-10-25 追问）
+
+**结论：** GAE 回答"这一步比平时好多少"，难点只在"前几步用真实奖励、从哪步起换成估值"，$\lambda$ 是这个切换的软开关。整页见 [GAE 机制图板](https://claude.ai/artifact/WBQRdHLDGbP8ZMZskK8BPH) · [本地](../../artifacts/files/V-30.html)，前置概念在 §11.15 与 V-29。本节只留骨架与一组可验算的数。
+
+**基础层（2026-10-25 追问：每个逻辑的目的、优势是谁减谁、为什么更新估值函数；图板 00 块）。** 在场三个角色：策略写词（更新）、价值模型估"最后大概几分"（更新）、奖励模型给整条一个分（冻结）。优势 $\hat A_t$ = 实际 − 预期：被减数是从第 $t$ 个词往后实际拿到的分（GAE 允许前几步真实、之后换估值），减数是 rollout 时价值模型对第 $t$ 个位置**事先**估的 $V(s_t)$。为什么要减：不减则整条正分时所有词一起被推高，只是幅度不同；减去只依赖位置、不依赖所选词的量不改变梯度期望（§11.3），只减噪声，于是好词推高、坏词压低，总分为负的回答里也可能有优势为正的词。为什么价值模型也要学：它是量"预期"的尺子，尺子不准优势就错，所以每轮用实际拿到的分 $R_t$ 当答案拉它的估值，更新它是手段不是目的。因果链：要训策略 → 需要每个词的权重（优势）→ 优势需要预期 → 预期由价值模型给且初期不准 → 价值模型也要学 → 实际的分噪声大 → 优势里只用前几步真实、后面借估值 → 借多少由 $\lambda$ 定。图板 00 块末尾有"每个环节的目的"八行总表。
+
+**四步。** (1) 一步差 $\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)$：走这一步前后，价值模型对最终得分的预期改了多少。(2) $k$ 步优势 $= \sum_{l<k}\gamma^l\delta_{t+l} = \sum_{l<k}\gamma^l r_{t+l} + \gamma^k V(s_{t+k}) - V(s_t)$：中间的估值两两相消（望远镜），所以"叠 δ"与"用 $k$ 步真实奖励再换估值"是同一件事。(3) GAE 把 $k=1,2,\dots$ 的优势按 $(1-\lambda)\lambda^{k-1}$ 加权平均，塌缩成 $\hat A_t=\sum_l(\gamma\lambda)^l\delta_{t+l}$（GAE 论文 §3 式 (16)；PPO 论文式 (11)(12) 为 $T$ 步截断版）。(4) 实现：先算全部 $\delta$，再从末尾往前 $\hat A_t=\delta_t+\gamma\lambda\hat A_{t+1}$；价值靶子 $R_t=\hat A_t+V_{\mathrm{old}}(s_t)$。
+
+**数值例（沿用 §11.11 的 $r_t$，$\gamma=1$，$V$ 自设，$V(s_7)=0$，逐步保留两位）。**
+
+| t | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| $r_t$ | −0.05 | +0.02 | −0.01 | +0.03 | −0.04 | +0.58 |
+| $V(s_t)$ | 0.20 | 0.30 | 0.25 | 0.40 | 0.35 | 0.50 |
+| $\delta_t$ | +0.05 | −0.03 | +0.14 | −0.02 | +0.11 | +0.08 |
+| $\hat A_t$，$\lambda=1$ | +0.33 | +0.28 | +0.31 | +0.17 | +0.19 | +0.08 |
+| $\hat A_t$，$\lambda=0.95$ | +0.29 | +0.25 | +0.29 | +0.16 | +0.19 | +0.08 |
+| $\hat A_t$，$\lambda=0$ | +0.05 | −0.03 | +0.14 | −0.02 | +0.11 | +0.08 |
+
+验算：$\lambda=1$ 时 $\hat A_1 = G_1 - V(s_1) = 0.53 - 0.20 = 0.33$；望远镜例 $t=3$ 叠 3 步：$0.14-0.02+0.11 = (-0.01+0.03-0.04)+0.50-0.25 = 0.23$。
+
+**$\lambda$ 调的是什么。** 偏差与方差的比例：$\lambda=0$ 只信价值模型（低方差、有偏），$\lambda=1$ 只信真实回报（无偏、高方差）。它对每个位置一视同仁，改变的是远处 $\delta$ 传过来时打几折，不是"前面的词权重更高"；前面的词 $|\hat A|$ 常更大是因为开头估值更不准。与 $\gamma$ 的分工见 §11.12。
+
+**在 PPO 与 RLHF 里。** PPO 原论文每个 actor 跑 $T$ 步就停，第 $T$ 步之后用 $V(s_T)$ 顶替（截断 GAE）；RLHF 的回答到结束符必停，$V(s_{T+1})=0$，递推从最后一个词开始。输出去向：$\hat A_t$ 进策略 loss 当常数权重（detach），$R_t$ 进价值 loss 当靶子；常见实现先对整批 $\hat A$ 做 whitening。
+
+**GAE 是不是 TD(k)（2026-10-25 追问）。** 不是，GAE 对应 TD(λ)。$k$ 步优势 $\hat A^{(k)}_t=\sum_{l<k}\gamma^l\delta_{t+l}$ 是"$k$ 步 TD 目标 $-\,V(s_t)$"，只选一个 $k$；GAE 是全部 $k$ 的几何加权 $\hat A^{\mathrm{GAE}}_t=(1-\lambda)\sum_{k\ge1}\lambda^{k-1}\hat A^{(k)}_t$，即 λ 回报减 $V(s_t)$，GAE 论文自己也如此定位。只有 $\lambda=0$（$k=1$）与 $\lambda=1$（$k=\infty$，MC）退化为单个 $k$，中间的 $\lambda$ 不等于任何固定 $k$。与 TD(λ) 的差别：TD(λ) 用 λ 回报当价值函数的训练目标，GAE 用同一加权算策略梯度的权重而价值函数当已知量；TD(λ) 有资格迹的在线实现，GAE 是 rollout 收齐后从末尾往前的离线递推，递推式同形。PPO 的截断 GAE 是把混合截到 $T$ 步、之后用 $V(s_T)$ 顶替，仍是混合，不是 TD($T$)。
+
+**学习者的概括（2026-10-25）：GAE 可以理解成差分（优势）的加权。** 对，两种等价读法：(1) 差分的加权**和**，$\hat A_t=\sum_{l\ge0}(\gamma\lambda)^l\delta_{t+l}$，权重是固定几何数列，只随距离衰减，和不为 1；(2) 优势的加权**平均**，$\hat A_t=(1-\lambda)\sum_{k\ge1}\lambda^{k-1}\hat A^{(k)}_t$，权重和为 1。二者相等源于 $\hat A^{(k)}_t=\sum_{l<k}\gamma^l\delta_{t+l}$（望远镜相消）。三处勿读偏：$\delta_t$ 是一步优势的**估计**（$V$ 精确时 $\mathbb E[\delta_t]=A(s_t,a_t)$），不是优势本身；"和"与"平均"的权重不同；加权沿时间向后，不是对一批样本平均（那是 whitening）。
+
+**出发点与推导（2026-10-26 追问：GAE 是不是从几个 TD 的加权和出发；图板 05b 块有自底向上的依赖图与八步推导表）。** 是。GAE 论文的定义是 $k$ 步优势的指数加权平均，$k$ 步优势即 $k$ 步 TD 残差和。推导：
+
+$$
+\begin{aligned}
+\delta_t &= r_t + \gamma V(s_{t+1}) - V(s_t) \\
+\hat A^{(k)}_t &= \sum_{l=0}^{k-1}\gamma^l\delta_{t+l} = \sum_{l=0}^{k-1}\gamma^l r_{t+l} + \gamma^k V(s_{t+k}) - V(s_t) \\
+\hat A^{\mathrm{GAE}}_t &= (1-\lambda)\sum_{k\ge1}\lambda^{k-1}\hat A^{(k)}_t
+ = (1-\lambda)\Big[\delta_t(1+\lambda+\lambda^2+\cdots) + \gamma\delta_{t+1}(\lambda+\lambda^2+\cdots) + \gamma^2\delta_{t+2}(\lambda^2+\cdots)+\cdots\Big] \\
+ &= (1-\lambda)\Big[\delta_t\tfrac{1}{1-\lambda} + \gamma\delta_{t+1}\tfrac{\lambda}{1-\lambda} + \gamma^2\delta_{t+2}\tfrac{\lambda^2}{1-\lambda}+\cdots\Big]
+ = \sum_{l\ge0}(\gamma\lambda)^l\delta_{t+l}
+\end{aligned}
+$$
+
+有限长时截到 $T$：$\hat A_t=\sum_{l=0}^{T-t}(\gamma\lambda)^l\delta_{t+l}$，递推 $\hat A_t=\delta_t+\gamma\lambda\hat A_{t+1}$，$\hat A_T=\delta_T$（RLHF 里 $V(s_{T+1})=0$）。校验：$\lambda=0$ 得 $\delta_t$；$\lambda=1$ 得 $\sum\gamma^l\delta_{t+l}=\sum\gamma^l r_{t+l}-V(s_t)$。依赖图自底向上：$\{r_t, V(s_t), V(s_{t+1}), \gamma\}\to\delta_t\to\hat A^{(k)}_t$；$\lambda\to w_k=(1-\lambda)\lambda^{k-1}$；$\{\hat A^{(k)}_t, w_k\}\to$ GAE 定义 $\to$ 闭式 $\to$（加 $T$）截断与递推 $\to$ 策略 loss 的权重与价值靶子 $R_t=\hat A_t+V(s_t)$。
+
+公开边界：$\delta$、相消、$\lambda$ 加权是 GAE 论文（非 OpenAI 前置，P-30）公开算法；截断版、递推写法与 $\lambda=0.95$ 是 PPO 论文（P-26）公开；InstructGPT 的 $\gamma=1,\lambda=0.95$ 为附录 C.4（凭记忆）；whitening、$R_t=\hat A_t+V_{\mathrm{old}}$、末尾 $V=0$ 为实现惯例；示意数值为自设。
+
+
 ## 最小示例或实验
 
 本节不挂实验。E4（[[B2-rlhf-learning-to-summarize]] 启动）会用一个小型预训练 LM 实现 §3.1 的 reward model 损失与一轮简化的策略优化，观察 KL 与 reward 的权衡。本卡可以先做一个纸面练习：给两段片段的 reward 之和 3.0 与 1.0，按式 (1) 算 $\hat P[\sigma^1 \succ \sigma^2] = e^3/(e^3+e^1) = \sigma(2) \approx 0.88$；人若选了 $\sigma^2$，损失为 $-\log(1-0.88) \approx 2.1$。
@@ -1163,12 +1210,13 @@ flowchart TB
 
 本卡相关的 Artifact 页面，全表见 [[artifacts]]（私有链接，需登录 claude.ai）。
 
-- [PPO 与 Human Preferences 图板](https://claude.ai/artifact/U8pfXG1BpHr83eC6BJyTbg)（本节图板，2026-10-15）：三进程闭环、PPO 训练循环、clip 四种情况、两个 KL、时序图。对应 全卡（9 张，3 张入卡；衔接图入 MOC）。
-- [PPO in Pictures](https://claude.ai/artifact/W62d69PXW35bCnih2LQWAN)（ELI5 图解（英文），2026-10-15）：小狗学把戏六张图：treat、advantage、cliff、fence、loop、RLHF。对应 §2.2。
-- [图解 PPO](https://claude.ai/artifact/WvB6r5iggPxUCXeBm4RqbS)（ELI5 图解（中文），2026-10-15）：上一页的中文版，术语括注英文。对应 §2.2。
-- [PPO 基线图板](https://claude.ai/artifact/WLVGDQAYB6fWJuiCTsaHNx)（追问图板，2026-10-15）：基线 V(s) 与 GAE 的数据流，λ 两端对照表；图 2、图 3 为 PPO 论文与 RLHF 两种网络结构（value head）；图 4、图 5 为 InstructGPT 三步流程与一轮 PPO 循环；图 6 为逐 token 的 RM / KL / value 量怎么合成总 loss，附 T=4 数值例子；图 7、图 8 为 rollout 与 update 的交替、概率比 ρ_t 的重要性采样本质与 clip。对应 §11.3～§11.8。
-- [PPO × Next-token 训练图板](https://claude.ai/artifact/KcFkoErwZppVLoMdy22Ho3)（追问图板，2026-10-16，少公式版）：InstructGPT 第 3 步的实体与数据流（少公式版）：三步定位、4 模型 + 3 种数据 + 旧策略快照的实体卡、同一词表头的 SFT / PPO 两种来源、rollout → 账本 → update 的数据流转大图、「一个 token 的一生」时序图、账本每列的生产者与消费者血缘图、新旧概率对比为何必要、四模型泳道、六节点压缩图、公开边界四格；06b 块为价值模型的两条路、各位置目标与估值、带 γ 滑块的各位置目标交互图、整条的分典型长什么样（归一化与分差单位表）、γ 的物理意义（当前 vs 未来、三个经典理由、γ 与 λ 分工）、每步奖励 r_t 的来路图与正负号来源（均 2026-10-17 加）、末尾信号向前衰减十张图。公式与 T=4 数值例子留在本卡。对应 §11.9～§11.12。
-- [GAE 前置地图](https://claude.ai/artifact/FCmUPh7gBr9XTDHH6c7W2U)（追问图板，2026-10-22）：理解 GAE 的十个前置，两条线的依赖图与关系表（非 OpenAI）。对应 §11.15（含逐个图解与 λ 滑块）。
+- [PPO 与 Human Preferences 图板](https://claude.ai/artifact/U8pfXG1BpHr83eC6BJyTbg) · [本地](../../artifacts/files/V-22.html)（本节图板，2026-10-15）：三进程闭环、PPO 训练循环、clip 四种情况、两个 KL、时序图。对应 全卡（9 张，3 张入卡；衔接图入 MOC）。
+- [PPO in Pictures](https://claude.ai/artifact/W62d69PXW35bCnih2LQWAN) · [本地](../../artifacts/files/V-23.html)（ELI5 图解（英文），2026-10-15）：小狗学把戏六张图：treat、advantage、cliff、fence、loop、RLHF。对应 §2.2。
+- [图解 PPO](https://claude.ai/artifact/WvB6r5iggPxUCXeBm4RqbS) · [本地](../../artifacts/files/V-24.html)（ELI5 图解（中文），2026-10-15）：上一页的中文版，术语括注英文。对应 §2.2。
+- [PPO 基线图板](https://claude.ai/artifact/WLVGDQAYB6fWJuiCTsaHNx) · [本地](../../artifacts/files/V-25.html)（追问图板，2026-10-15）：基线 V(s) 与 GAE 的数据流，λ 两端对照表；图 2、图 3 为 PPO 论文与 RLHF 两种网络结构（value head）；图 4、图 5 为 InstructGPT 三步流程与一轮 PPO 循环；图 6 为逐 token 的 RM / KL / value 量怎么合成总 loss，附 T=4 数值例子；图 7、图 8 为 rollout 与 update 的交替、概率比 ρ_t 的重要性采样本质与 clip。对应 §11.3～§11.8。
+- [PPO × Next-token 训练图板](https://claude.ai/artifact/KcFkoErwZppVLoMdy22Ho3) · [本地](../../artifacts/files/V-26.html)（追问图板，2026-10-16，少公式版）：InstructGPT 第 3 步的实体与数据流（少公式版）：三步定位、4 模型 + 3 种数据 + 旧策略快照的实体卡、同一词表头的 SFT / PPO 两种来源、rollout → 账本 → update 的数据流转大图、「一个 token 的一生」时序图、账本每列的生产者与消费者血缘图、新旧概率对比为何必要、四模型泳道、六节点压缩图、公开边界四格；06b 块为价值模型的两条路、各位置目标与估值、带 γ 滑块的各位置目标交互图、整条的分典型长什么样（归一化与分差单位表）、γ 的物理意义（当前 vs 未来、三个经典理由、γ 与 λ 分工）、每步奖励 r_t 的来路图与正负号来源（均 2026-10-17 加）、末尾信号向前衰减十张图。公式与 T=4 数值例子留在本卡。对应 §11.9～§11.12。
+- [GAE 前置地图](https://claude.ai/artifact/FCmUPh7gBr9XTDHH6c7W2U) · [本地](../../artifacts/files/V-29.html)（追问图板，2026-10-22）：理解 GAE 的十个前置，两条线的依赖图与关系表（非 OpenAI）。对应 §11.15（含逐个图解与 λ 滑块）。
+- [GAE 机制图板](https://claude.ai/artifact/WBQRdHLDGbP8ZMZskK8BPH) · [本地](../../artifacts/files/V-30.html)（追问图板（交互），2026-10-25）：00 基础层（角色、谁减谁、为什么减、为什么价值模型也学、目的总表）、δ 的三个输入、MC 与一步 TD 对照、望远镜式相消、自底向上依赖图（节点是公式、边是依赖）与八步推导表、λ 加权塌缩、反向递推 λ 滑块表（T=6）、偏差方差示意、截断 GAE vs 完整 episode、Â 与 R 的去向。对应 §11.3、§11.22。
 
 ## 掌握证据
 

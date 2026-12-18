@@ -1,0 +1,692 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GAE 机制图板</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one column; each station = one big diagram + ≤3 lines. Same tokens as the PPO board so the two pages read as one set. */
+:root{
+  --bg:#F7F8FA; --fg:#17202B; --muted:#5B6878; --line:#D9DEE6; --card:#FFFFFF;
+  --model:#FFF4E0; --model-s:#D98E04;
+  --data:#EEF3FA;  --data-s:#3B6BB3;
+  --loss:#FDECEC;  --loss-s:#C0392B;
+  --human:#EAF7EE; --human-s:#2E8B57;
+  --accent:#3B6BB3;
+  --body:"Noto Sans SC",-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7EBF0; --muted:#9AA6B5; --line:#2A313B; --card:#1A2029; --accent:#8FB3E8; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7EBF0; --muted:#9AA6B5; --line:#2A313B; --card:#1A2029; --accent:#8FB3E8; color-scheme:dark }
+
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:1040px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.2;margin:0 0 8px;text-wrap:balance;font-weight:700}
+.lead{font-size:17px;color:var(--muted);max-width:40em;margin:0 0 6px}
+.thesis{font-size:19px;font-weight:500;border-left:4px solid var(--model-s);padding:6px 14px;margin:18px 0 0;background:var(--card)}
+section{margin-top:56px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 4px}
+h2{font-size:clamp(20px,2.6vw,26px);margin:0 0 10px;text-wrap:balance}
+p{max-width:42em;margin:6px 0}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-top:14px;overflow-x:auto}
+.fig pre.mermaid{margin:0;display:flex;justify-content:center;background:transparent}
+.fig pre.mermaid svg{max-width:100%;height:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.two>.fig{margin-top:0;min-width:0}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.cap{font-size:13.5px;color:var(--muted);margin:10px 0 0;max-width:none}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1.5px solid}
+.sw-model{background:var(--model);border-color:var(--model-s)}
+.sw-data{background:var(--data);border-color:var(--data-s)}
+.sw-loss{background:var(--loss);border-color:var(--loss-s)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--data);color:#17202B;font-weight:600}
+td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+td.sym,th.sym{font-family:var(--mono);white-space:nowrap}
+.wide{overflow-x:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px;margin-bottom:8px}
+.ctl input[type=range]{flex:1;min-width:160px;max-width:360px;accent-color:#D98E04}
+.btn{font:inherit;font-size:13px;padding:3px 10px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+.btn:focus-visible{outline:2px solid var(--accent)}
+.callouts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+@media (max-width:760px){.callouts{grid-template-columns:1fr}}
+.co{border-radius:6px;padding:12px 14px;border:1.5px solid;min-width:0;font-size:14px;color:#17202B}
+.co h3{margin:0 0 6px;font-size:15px}
+.co ul{margin:0;padding-left:18px}
+.co.pub{background:var(--human);border-color:var(--human-s)}
+.co.sys{background:var(--data);border-color:var(--data-s)}
+.co.inf{background:var(--model);border-color:var(--model-s)}
+.co.unk{background:var(--loss);border-color:var(--loss-s)}
+code{font-family:var(--mono);font-size:.92em}
+svg text{font-family:var(--body)}
+footer{margin-top:56px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<main>
+<header>
+  <p class="eyebrow">Track B · Alignment · B1 · 2026-10-25</p>
+  <h1>GAE：这一步比平时好多少</h1>
+  <p class="lead">Generalized Advantage Estimation。接着 PPO 图板的账本往下讲：账本上的"优势"那一列是怎么从每步奖励和价值估值算出来的。数值沿用 PPO 图板的那条回答。</p>
+  <p class="thesis">GAE 只做一件事：把"这一步比平时好多少"算出来。难点只有一个：前几步用真实奖励、从哪一步起改用价值模型的估值。λ 就是这个切换的软开关。</p>
+  <div class="legend">
+    <span><i class="sw-model"></i>模型给的量（估值）</span>
+    <span><i class="sw-data"></i>账本上记下的量</span>
+    <span><i class="sw-loss"></i>算出来的信号</span>
+  </div>
+</header>
+
+<!-- 0 -->
+<section id="s0">
+  <p class="eyebrow">00 · 基础</p>
+  <h2>先说清三件事：谁在场、谁在被更新、优势是谁减谁</h2>
+  <p>整页只有三个角色。策略写词，价值模型估分，奖励模型打分。训练要改的只有前两个；奖励模型冻结，只负责在末尾给一个分。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 26, "rankSpacing": 30, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  POL["策略（会更新）；<br/>一个词一个词写回答"]:::model
+  VAL["价值模型（会更新）；<br/>每写一个词，估一次「最后大概得几分」"]:::model
+  RM["奖励模型（冻结）；<br/>回答写完，给整条一个分"]:::model
+  REW[("每步奖励 r_t；<br/>中间是小额偏离罚，末尾加整条的分")]:::data
+  EST[("估值 V(s_t)；<br/>走到第 t 个词时的预期")]:::data
+  ADV{{"优势 Â_t；<br/>= 实际拿到的 − 事先预期的"}}:::loss
+  UP1["改策略：Â_t 为正的词多写，为负的少写"]:::model
+  UP2["改价值模型：把预期往实际拉，下次估得更准"]:::model
+  POL --> RM --> REW
+  POL --> VAL --> EST
+  REW --> ADV
+  EST --> ADV
+  ADV --> UP1
+  ADV --> UP2
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+
+  <h2 style="margin-top:34px">优势是谁减谁：实际 − 预期</h2>
+  <p>被减数是"从这个词往后实际拿到的分"，减数是"走到这个词时价值模型事先估的分"。差为正，说明这一步之后的表现超出预期；为负，不如预期。</p>
+  <div class="fig">
+    <svg viewBox="0 0 720 230" width="100%" role="img" aria-label="优势等于实际减预期">
+      <rect x="40" y="50" width="270" height="92" rx="6" fill="#EEF3FA" stroke="#3B6BB3" stroke-width="2"/>
+      <text x="175" y="78" text-anchor="middle" font-size="14" font-weight="600" fill="#111">实际：从第 t 个词往后真拿到的分</text>
+      <text x="175" y="100" text-anchor="middle" font-size="12.5" fill="#4C5866">真实奖励一步步加起来</text>
+      <text x="175" y="120" text-anchor="middle" font-size="12.5" fill="#4C5866">（GAE 里允许走几步后换成估值，见 03～05）</text>
+      <text x="340" y="104" text-anchor="middle" font-size="26" fill="var(--fg)">−</text>
+      <rect x="370" y="50" width="310" height="92" rx="6" fill="#FFF4E0" stroke="#D98E04" stroke-width="2"/>
+      <text x="525" y="78" text-anchor="middle" font-size="14" font-weight="600" fill="#111">预期：走到第 t 个词时估的分 V(s_t)</text>
+      <text x="525" y="100" text-anchor="middle" font-size="12.5" fill="#4C5866">价值模型在 rollout 时给的，当时还没看到后面</text>
+      <text x="525" y="120" text-anchor="middle" font-size="12.5" fill="#4C5866">它就是"平时水平"</text>
+      <defs><marker id="ar0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C0392B"/></marker></defs>
+      <path d="M360,142 L360,168" stroke="#C0392B" stroke-width="2" marker-end="url(#ar0)"/>
+      <rect x="200" y="172" width="320" height="46" rx="6" fill="#FDECEC" stroke="#C0392B" stroke-width="2"/>
+      <text x="360" y="192" text-anchor="middle" font-size="14" font-weight="600" fill="#111">优势 Â_t：正 → 超出预期，这个词多写</text>
+      <text x="360" y="210" text-anchor="middle" font-size="12.5" fill="#4C5866">负 → 不如预期，这个词少写；绝对值 = 推多大力</text>
+    </svg>
+  </div>
+  <p class="cap">注意减数是"事先"的预期，不是"事后"的。所以同一个词在同一条回答里，预期越低、实际越高，优势越大。一条总分为负的回答里，也可能有优势为正的词：它比预期的更糟少一点。</p>
+
+  <h2 style="margin-top:34px">为什么要减：不减的话所有词一起被推高</h2>
+  <div class="two">
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 26, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A["不减：权重 = 实际拿到的分"]:::data
+  B[("整条得了正分，<br/>每个词的权重都是正的")]:::data
+  C{{"结果：所有词一起被推高，<br/>只是幅度不同；坏词也被鼓励"}}:::loss
+  D["能学，但噪声大：<br/>要靠很多条回答才能看出谁真的好"]:::loss
+  A --> B --> C --> D
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 26, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A["减：权重 = 实际 − 预期"]:::model
+  B[("同一条回答里，<br/>超预期的词为正、不如预期的为负")]:::model
+  C{{"结果：好词推高、坏词压低，<br/>推力只来自「比平时好多少」"}}:::loss
+  D["学得稳：预期只依赖位置不依赖选了哪个词，<br/>减它不改变更新方向的期望，只减噪声"]:::loss
+  A --> B --> C --> D
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+  </div>
+
+  <h2 style="margin-top:34px">为什么价值模型也要学：它是量"预期"的尺子</h2>
+  <p>优势的质量取决于"预期"准不准。预期是价值模型估的，所以它必须跟着学：每一轮用实际拿到的分当答案，把它的估值往答案拉。更新它不是目的，是为了下一轮的优势更准。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  Q1["目的：让策略学会「哪个词该多写」"]:::model
+  Q2{{"需要每个词一个权重：优势"}}:::loss
+  Q3["优势 = 实际 − 预期，所以需要「预期」"]:::data
+  Q4["预期由价值模型给，它一开始估得不准"]:::model
+  Q5{{"所以价值模型也要学：<br/>用实际拿到的分当答案，拉它的估值"}}:::loss
+  Q6["实际的分噪声大，<br/>于是优势里只用前几步真实的、后面借估值"]:::data
+  Q7{{"借多少：λ"}}:::loss
+  Q1 --> Q2 --> Q3 --> Q4 --> Q5 --> Q6 --> Q7
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+
+  <h2 style="margin-top:34px">每个环节的目的一张表</h2>
+  <div class="fig wide">
+    <table>
+      <thead><tr><th style="width:16%">环节</th><th style="width:30%">它是什么</th><th>它的目的</th><th style="width:20%">谁用它</th></tr></thead>
+      <tbody>
+        <tr><td>每步奖励 r_t</td><td>事实：这一步真拿到的分</td><td>"实际"的原料</td><td>δ、优势、回报靶子</td></tr>
+        <tr><td>估值 V(s_t)</td><td>预期：价值模型估的"最后大概几分"</td><td>"平时"的尺子，让优势只量超出的部分</td><td>δ、优势；自己的 loss</td></tr>
+        <tr><td>一步差 δ_t</td><td>走一步后预期的修正量</td><td>把"实际 − 预期"切成每步一小块，才能只用几步真实的</td><td>叠成优势</td></tr>
+        <tr><td>叠 δ（k 步）</td><td>用 k 步真实奖励、之后换估值</td><td>在"全信实际"和"全信估值"之间选位置</td><td>GAE 的分量</td></tr>
+        <tr><td>λ 加权</td><td>所有 k 的几何平均</td><td>不押一个 k，兼顾噪声小和偏差小</td><td>得到最终优势</td></tr>
+        <tr><td>反向递推</td><td>从末尾往前一遍扫</td><td>实现：一行代码算完全部位置</td><td>工程</td></tr>
+        <tr><td>优势 Â_t</td><td>这一步比预期好多少</td><td>策略 loss 里每个词的方向与力度</td><td>改策略</td></tr>
+        <tr><td>回报靶子 R_t</td><td>Â_t + V(s_t)，即实际拿到的分</td><td>价值模型的答案，修尺子</td><td>改价值模型</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cap">读下去的顺序：01 看 GAE 站在哪，02 看 δ 这块积木，03～05 看怎么叠、怎么加权，06 用数对一遍，07～09 看取舍与去向。</p>
+</section>
+
+<!-- 1 -->
+<section id="s1">
+  <p class="eyebrow">01 · 位置</p>
+  <h2>GAE 在一轮 PPO 里的位置：账本写完、更新开始之前</h2>
+  <p>输入是账本上已经有的三列：每步奖励、每个位置的估值、下一个位置的估值。输出是两列：优势给策略 loss 当权重，回报目标给价值 loss 当靶子。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 26, "rankSpacing": 30, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  R[("每步奖励 r_t；<br/>偏离罚 + 末尾整条的分")]:::data
+  V[("估值 V(s_t)；<br/>价值模型 rollout 时给的")]:::model
+  D{{"① 每步算一个一步差 δ_t"}}:::loss
+  A{{"② 从末尾往前递推，<br/>把 δ 叠成优势 Â_t"}}:::loss
+  P["策略 loss：Â_t 当每个词的权重"]:::model
+  T["价值 loss：R_t = Â_t + V(s_t) 当靶子"]:::model
+  R --> D
+  V --> D
+  D --> A
+  A --> P
+  A --> T
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <p class="eyebrow">02 · 积木</p>
+  <h2>一步差 δ_t：走了这一步，对最终得分的预期改了多少</h2>
+  <p>站在位置 t，走之前价值模型说"大概能得 V(s_t)"。走了一步，拿到 r_t，价值模型对新位置说"大概能得 V(s_t+1)"。两次预期一比，就是这一步带来的修正量。</p>
+  <div class="fig">
+    <svg viewBox="0 0 720 300" width="100%" role="img" aria-label="一步差的三个输入">
+      <text x="360" y="22" text-anchor="middle" font-size="14" font-weight="600" fill="var(--fg)">δ_t = r_t + γ·V(s_t+1) − V(s_t)　　例：t = 3，γ = 1</text>
+      <!-- before -->
+      <rect x="40" y="70" width="190" height="78" rx="6" fill="#FFF4E0" stroke="#D98E04" stroke-width="2"/>
+      <text x="135" y="98" text-anchor="middle" font-size="13" fill="#111">走之前的预期</text>
+      <text x="135" y="118" text-anchor="middle" font-size="13" fill="#111">V(s_3) = 0.25</text>
+      <text x="135" y="136" text-anchor="middle" font-size="11.5" fill="#4C5866">"写到第 3 个词，最后约得 0.25"</text>
+      <!-- step reward -->
+      <rect x="265" y="70" width="190" height="78" rx="6" fill="#EEF3FA" stroke="#3B6BB3" stroke-width="2"/>
+      <text x="360" y="98" text-anchor="middle" font-size="13" fill="#111">这一步到手的</text>
+      <text x="360" y="118" text-anchor="middle" font-size="13" fill="#111">r_3 = −0.01</text>
+      <text x="360" y="136" text-anchor="middle" font-size="11.5" fill="#4C5866">第 3 个词的偏离罚</text>
+      <!-- after -->
+      <rect x="490" y="70" width="190" height="78" rx="6" fill="#FFF4E0" stroke="#D98E04" stroke-width="2"/>
+      <text x="585" y="98" text-anchor="middle" font-size="13" fill="#111">走之后的预期</text>
+      <text x="585" y="118" text-anchor="middle" font-size="13" fill="#111">V(s_4) = 0.40</text>
+      <text x="585" y="136" text-anchor="middle" font-size="11.5" fill="#4C5866">"写到第 4 个词，最后约得 0.40"</text>
+      <!-- arrows down to result -->
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C0392B"/></marker></defs>
+      <g stroke="#C0392B" stroke-width="2" fill="none" marker-end="url(#ar)">
+        <path d="M135,148 C135,200 300,190 330,215"/>
+        <path d="M360,148 L360,212"/>
+        <path d="M585,148 C585,200 420,190 390,215"/>
+      </g>
+      <text x="150" y="190" font-size="12" fill="#C0392B">减去</text>
+      <text x="565" y="190" text-anchor="end" font-size="12" fill="#C0392B">加上</text>
+      <text x="372" y="190" font-size="12" fill="#C0392B">加上</text>
+      <rect x="215" y="218" width="290" height="58" rx="6" fill="#FDECEC" stroke="#C0392B" stroke-width="2"/>
+      <text x="360" y="243" text-anchor="middle" font-size="14" font-weight="600" fill="#111">δ_3 = −0.01 + 0.40 − 0.25 = +0.14</text>
+      <text x="360" y="263" text-anchor="middle" font-size="12" fill="#4C5866">这一步让预期上调了 0.14：比平时好</text>
+    </svg>
+  </div>
+  <p class="cap">δ 为正，说明走完这步后价值模型更看好这条回答；为负则更不看好。它只用到相邻两个位置，所以噪声小，但它信的是价值模型，价值模型猜错它就跟着错。</p>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <p class="eyebrow">03 · 两个极端</p>
+  <h2>"实际"用谁：全用真实奖励，还是只走一步就换估值</h2>
+  <div class="two">
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 26, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A["蒙特卡洛优势（λ = 1）"]:::data
+  B[("从 t 到结束所有真实奖励加总；<br/>一个估值都不用")]:::data
+  C{{"减去 V(s_t)"}}:::loss
+  D["无偏：实际就是实际；<br/>方差大：后面几十步的随机性全算进来"]:::loss
+  A --> B --> C --> D
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 26, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A["一步 TD 优势（λ = 0）"]:::model
+  B[("只用 r_t 一个真实奖励；<br/>之后全换成估值 V(s_t+1)")]:::model
+  C{{"减去 V(s_t)，就是 δ_t"}}:::loss
+  D["方差小：只看一步；<br/>有偏：价值模型猜错就跟着错"]:::loss
+  A --> B --> C --> D
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+  </div>
+  <p class="cap">中间还有一整排：用 k 步真实奖励、第 k 步之后换估值，叫 k 步优势。GAE 不在这一排里挑一个，而是把整排按权重平均。</p>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <p class="eyebrow">04 · 叠积木</p>
+  <h2>k 步优势 = 前 k 个 δ 的折扣和：中间的估值两两相消</h2>
+  <p>把 k 个一步差排成一列相加，每个位置的估值在相邻两行里一正一负，全部抵掉，只剩开头的 V(s_t) 和第 k 步末尾的估值。所以"叠 δ"和"用 k 步真实奖励再换估值"是同一件事。</p>
+  <div class="fig">
+    <svg viewBox="0 0 720 330" width="100%" role="img" aria-label="望远镜式相消">
+      <text x="360" y="22" text-anchor="middle" font-size="14" font-weight="600" fill="var(--fg)">例：t = 3，叠 3 个 δ（γ = 1）</text>
+      <g font-size="13" fill="var(--fg)">
+        <text x="40" y="62">δ_3 =</text>
+        <text x="40" y="102">δ_4 =</text>
+        <text x="40" y="142">δ_5 =</text>
+      </g>
+      <!-- row 1: r3 + V4 − V3 -->
+      <g font-size="13" text-anchor="middle">
+        <rect x="100" y="44" width="90" height="26" rx="4" fill="#EEF3FA" stroke="#3B6BB3"/><text x="145" y="62" fill="#111">r_3 = −0.01</text>
+        <text x="205" y="62" fill="var(--fg)">+</text>
+        <rect x="220" y="44" width="90" height="26" rx="4" fill="#FFF4E0" stroke="#D98E04"/><text x="265" y="62" fill="#111">V(s_4) 0.40</text>
+        <text x="325" y="62" fill="var(--fg)">−</text>
+        <rect x="340" y="44" width="90" height="26" rx="4" fill="#FFF4E0" stroke="#D98E04" stroke-width="2.5"/><text x="385" y="62" fill="#111">V(s_3) 0.25</text>
+        <!-- row 2 -->
+        <rect x="100" y="84" width="90" height="26" rx="4" fill="#EEF3FA" stroke="#3B6BB3"/><text x="145" y="102" fill="#111">r_4 = +0.03</text>
+        <text x="205" y="102" fill="var(--fg)">+</text>
+        <rect x="220" y="84" width="90" height="26" rx="4" fill="#FFF4E0" stroke="#D98E04"/><text x="265" y="102" fill="#111">V(s_5) 0.35</text>
+        <text x="325" y="102" fill="var(--fg)">−</text>
+        <rect x="340" y="84" width="90" height="26" rx="4" fill="#FFF4E0" stroke="#D98E04"/><text x="385" y="102" fill="#111">V(s_4) 0.40</text>
+        <!-- row 3 -->
+        <rect x="100" y="124" width="90" height="26" rx="4" fill="#EEF3FA" stroke="#3B6BB3"/><text x="145" y="142" fill="#111">r_5 = −0.04</text>
+        <text x="205" y="142" fill="var(--fg)">+</text>
+        <rect x="220" y="124" width="90" height="26" rx="4" fill="#FFF4E0" stroke="#D98E04" stroke-width="2.5"/><text x="265" y="142" fill="#111">V(s_6) 0.50</text>
+        <text x="325" y="142" fill="var(--fg)">−</text>
+        <rect x="340" y="124" width="90" height="26" rx="4" fill="#FFF4E0" stroke="#D98E04"/><text x="385" y="142" fill="#111">V(s_5) 0.35</text>
+      </g>
+      <!-- cancel marks -->
+      <g stroke="#C0392B" stroke-width="2.5" stroke-linecap="round">
+        <line x1="228" y1="68" x2="302" y2="46"/><line x1="348" y1="108" x2="422" y2="86"/>
+        <line x1="228" y1="108" x2="302" y2="86"/><line x1="348" y1="148" x2="422" y2="126"/>
+      </g>
+      <text x="470" y="62" font-size="12" fill="#C0392B">V(s_4) 上下抵消</text>
+      <text x="470" y="102" font-size="12" fill="#C0392B">V(s_5) 上下抵消</text>
+      <line x1="40" y1="166" x2="440" y2="166" stroke="var(--muted)"/>
+      <text x="40" y="192" font-size="13" fill="var(--fg)">和 =</text>
+      <g font-size="13" text-anchor="middle">
+        <rect x="100" y="174" width="150" height="26" rx="4" fill="#EEF3FA" stroke="#3B6BB3"/><text x="175" y="192" fill="#111">r_3 + r_4 + r_5 = −0.02</text>
+        <text x="265" y="192" fill="var(--fg)">+</text>
+        <rect x="280" y="174" width="90" height="26" rx="4" fill="#FFF4E0" stroke="#D98E04" stroke-width="2.5"/><text x="325" y="192" fill="#111">V(s_6) 0.50</text>
+        <text x="385" y="192" fill="var(--fg)">−</text>
+        <rect x="400" y="174" width="90" height="26" rx="4" fill="#FFF4E0" stroke="#D98E04" stroke-width="2.5"/><text x="445" y="192" fill="#111">V(s_3) 0.25</text>
+      </g>
+      <rect x="100" y="222" width="460" height="56" rx="6" fill="#FDECEC" stroke="#C0392B" stroke-width="2"/>
+      <text x="330" y="246" text-anchor="middle" font-size="14" font-weight="600" fill="#111">3 步优势 = 0.14 − 0.02 + 0.11 = −0.02 + 0.50 − 0.25 = +0.23</text>
+      <text x="330" y="266" text-anchor="middle" font-size="12" fill="#4C5866">左边是叠 δ，右边是"3 步真实奖励 + 第 3 步之后的估值 − 起点估值"，相等</text>
+      <text x="360" y="312" text-anchor="middle" font-size="12" fill="var(--muted)">叠得越多，真实奖励越多、估值越靠后；叠到结束（V 取 0）就是蒙特卡洛优势</text>
+    </svg>
+  </div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <p class="eyebrow">05 · 定义</p>
+  <h2>GAE：把 1 步、2 步、…、全部步的优势按 λ 的几何权重平均</h2>
+  <p>权重是 (1 − λ)、(1 − λ)λ、(1 − λ)λ²、…，加起来等于 1。因为每个 k 步优势都是前 k 个 δ 的和，加权平均之后每个 δ_t+l 的总权重恰好是 λ 的 l 次方，于是整个式子塌缩成一行。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  K1["1 步优势 = δ_t"]:::data
+  K2["2 步优势 = δ_t + γδ_t+1"]:::data
+  K3["3 步优势 = δ_t + γδ_t+1 + γ²δ_t+2"]:::data
+  KN["…一直到结束"]:::data
+  W{{"按权重平均：<br/>1 步占 (1 − λ)，2 步占 (1 − λ)λ，3 步占 (1 − λ)λ²，…"}}:::loss
+  G["塌缩后：Â_t = δ_t + (γλ)δ_t+1 + (γλ)²δ_t+2 + …；<br/>每个 δ 只按它离 t 的距离打折"]:::loss
+  K1 --> W
+  K2 --> W
+  K3 --> W
+  KN --> W
+  W --> G
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="cap">读法：γλ 是一个合成的折扣，γ 来自目标本身（远处的分算不算数），λ 来自估计方式（远处的分信谁报的）。RLHF 里 γ = 1，所以只剩 λ 在起作用。</p>
+</section>
+
+<!-- 5b -->
+<section id="s5b">
+  <p class="eyebrow">05b · 依赖图与推导</p>
+  <h2>自底向上：GAE 依赖哪些量，每个节点是一条式子</h2>
+  <p>从下往上读。最底层是账本上的原始量和两个常数；每往上一层，就是用下面的量写出的一条式子；箭头表示"上面这条用到了下面这个"。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 30, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart BT
+  r[("r_t：每步奖励（账本）")]:::data
+  Vt[("V(s_t)：第 t 位的估值（账本）")]:::model
+  Vt1[("V(s_t+1)：下一位的估值（账本）")]:::model
+  gam[("γ：折扣，RLHF 取 1")]:::data
+  lam[("λ：混合系数，如 0.95")]:::data
+  Tn[("T：回答长度；V(s_T+1) = 0")]:::data
+  delta{{"δ_t = r_t + γ·V(s_t+1) − V(s_t)"}}:::loss
+  Ak{{"k 步优势 Â(k)_t = Σ_{l=0}^{k−1} γ^l·δ_t+l"}}:::loss
+  tele["等价写法：Â(k)_t = Σ γ^l·r_t+l + γ^k·V(s_t+k) − V(s_t)"]:::data
+  wk{{"权重 w_k = (1 − λ)·λ^(k−1)，Σ w_k = 1"}}:::loss
+  gae{{"GAE 定义：Â_t = Σ_k w_k · Â(k)_t"}}:::loss
+  closed{{"闭式：Â_t = Σ_{l≥0} (γλ)^l · δ_t+l"}}:::loss
+  trunc{{"截断：Â_t = Σ_{l=0}^{T−t} (γλ)^l · δ_t+l"}}:::loss
+  rec["递推：Â_t = δ_t + γλ·Â_t+1，Â_T = δ_T"]:::model
+  Rt["价值靶子：R_t = Â_t + V(s_t)"]:::model
+  PL["策略 loss：Â_t 当每个词的权重"]:::model
+  VL["价值 loss：(V_φ(s_t) − R_t)²"]:::model
+  r --> delta
+  Vt --> delta
+  Vt1 --> delta
+  gam --> delta
+  delta --> Ak
+  gam --> Ak
+  Ak -.->|"望远镜相消"| tele
+  lam --> wk
+  Ak --> gae
+  wk --> gae
+  gae -->|"交换求和顺序"| closed
+  closed --> trunc
+  Tn --> trunc
+  trunc --> rec
+  rec --> PL
+  rec --> Rt
+  Vt --> Rt
+  Rt --> VL
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="cap">虚线是"同一个量的两种写法"，不是新依赖。闭式只依赖 δ 和 γλ，这就是为什么实现里只需要先算一列 δ。</p>
+
+  <h2 style="margin-top:34px">推导：从"k 步优势的加权平均"到"δ 的几何和"</h2>
+  <p>GAE 论文的出发点确实是加权平均：把 1 步、2 步、…、k 步优势按 λ 的几何权重平均。下面逐步推到最终计算式，每一步只做一件事。</p>
+  <div class="fig wide">
+    <table>
+      <thead><tr><th style="width:5%">步</th><th style="width:55%">式子</th><th>这一步做了什么</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="sym">δ_t = r_t + γ·V(s_t+1) − V(s_t)</td><td>定义一步差：走一步后"到手 + 新预期"比旧预期多多少</td></tr>
+        <tr><td>2</td><td class="sym">Â(1)_t = δ_t<br/>Â(2)_t = δ_t + γ·δ_t+1<br/>Â(k)_t = δ_t + γ·δ_t+1 + … + γ^(k−1)·δ_t+k−1</td><td>定义 k 步优势为前 k 个 δ 的折扣和</td></tr>
+        <tr><td>3</td><td class="sym">Â(k)_t = r_t + γ·r_t+1 + … + γ^(k−1)·r_t+k−1 + γ^k·V(s_t+k) − V(s_t)</td><td>把第 2 步展开，中间的 V 两两相消（望远镜），看出它就是"k 步真实奖励 + 之后换估值 − 起点估值"，也就是 k 步 TD 目标减 V(s_t)</td></tr>
+        <tr><td>4</td><td class="sym">Â_t = (1 − λ)·[ Â(1)_t + λ·Â(2)_t + λ²·Â(3)_t + … ]</td><td>GAE 的定义：所有 k 步优势按 (1 − λ)λ^(k−1) 加权，权重和为 1</td></tr>
+        <tr><td>5</td><td class="sym">= (1 − λ)·[ δ_t·(1 + λ + λ² + …) + γ·δ_t+1·(λ + λ² + …) + γ²·δ_t+2·(λ² + …) + … ]</td><td>把第 2 步代入第 4 步，按 δ 归类：δ_t 出现在每一项里，δ_t+1 从第 2 项起出现，δ_t+2 从第 3 项起出现</td></tr>
+        <tr><td>6</td><td class="sym">= (1 − λ)·[ δ_t·1/(1 − λ) + γ·δ_t+1·λ/(1 − λ) + γ²·δ_t+2·λ²/(1 − λ) + … ]</td><td>每个括号是等比数列：1 + λ + λ² + … = 1/(1 − λ)，λ + λ² + … = λ/(1 − λ)，以此类推</td></tr>
+        <tr><td>7</td><td class="sym">Â_t = δ_t + (γλ)·δ_t+1 + (γλ)²·δ_t+2 + … = Σ_{l≥0} (γλ)^l · δ_t+l</td><td>(1 − λ) 约掉，得到闭式：每个 δ 只按离 t 的距离乘 (γλ) 的幂</td></tr>
+        <tr><td>8</td><td class="sym">Â_t = Σ_{l=0}^{T−t} (γλ)^l · δ_t+l，　Â_t = δ_t + γλ·Â_t+1，　Â_T = δ_T</td><td>回答有限长，求和到最后一个词为止（RLHF 里 V(s_T+1) = 0）；写成从末尾往前的递推，就是 06 块那张表</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cap">两个端点当校验：λ = 0 时第 7 步只剩 δ_t（一步 TD）；λ = 1 时第 7 步变成 Σ γ^l·δ_t+l，再按第 3 步相消，等于 Σ γ^l·r_t+l − V(s_t)（蒙特卡洛回报减估值）。</p>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <p class="eyebrow">06 · 算法</p>
+  <h2>实现只有一行：从末尾往前递推 Â_t = δ_t + γλ · Â_t+1</h2>
+  <p>先按位置算好所有 δ，再从最后一个词倒着扫一遍。拖 λ，看六个位置的优势怎么在"只信 δ"和"全信真实回报"之间移动。γ 固定为 1（RLHF 设定）。</p>
+  <div class="fig">
+    <div class="ctl">
+      <label for="lam" style="font-weight:600">λ = <span id="lamVal" style="font-family:var(--mono)">0.95</span></label>
+      <input type="range" id="lam" min="0" max="1" step="0.01" value="0.95">
+      <span style="display:inline-flex;gap:6px">
+        <button type="button" class="btn lbtn" data-l="0">λ = 0（一步 TD）</button>
+        <button type="button" class="btn lbtn" data-l="0.95">0.95（PPO 常用）</button>
+        <button type="button" class="btn lbtn" data-l="1">λ = 1（蒙特卡洛）</button>
+      </span>
+    </div>
+    <div class="wide">
+      <table id="gaeTable">
+        <thead><tr><th>位置</th><th class="sym">r_t</th><th class="sym">V(s_t)</th><th class="sym">V(s_t+1)</th><th class="sym">δ_t</th><th>Â_t = δ_t + γλ · Â_t+1</th><th class="sym">Â_t</th><th class="sym">R_t = Â_t + V(s_t)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <svg id="gaeSvg" viewBox="0 0 720 230" width="100%" role="img" aria-label="六个位置的优势柱">
+      <g id="gaeBars"></g>
+    </svg>
+    <p class="cap" id="gaeNote"></p>
+    <script>
+    (function(){
+      var T = 6, g = 1.0;
+      var r = [-0.05, 0.02, -0.01, 0.03, -0.04, 0.58];
+      var V = [0.20, 0.30, 0.25, 0.40, 0.35, 0.50, 0.00];
+      function r2(v){ return Math.round(v * 100 + 1e-9) / 100; }
+      function fmt(v){ return (v > 0 ? '+' : (v < 0 ? '−' : '')) + Math.abs(v).toFixed(2); }
+      var S = document.getElementById('lam'), SV = document.getElementById('lamVal'), tb = document.querySelector('#gaeTable tbody'), bars = document.getElementById('gaeBars'), note = document.getElementById('gaeNote');
+      var NS = 'http://www.w3.org/2000/svg';
+      function el(n, a, t){ var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; }
+      function render(){
+        var lam = parseFloat(S.value); SV.textContent = lam.toFixed(2);
+        var d = [], A = [], i;
+        for (i = 0; i < T; i++) d.push(r2(r[i] + g * V[i + 1] - V[i]));
+        for (i = T - 1; i >= 0; i--) A[i] = (i === T - 1) ? d[i] : r2(d[i] + g * lam * A[i + 1]);
+        tb.textContent = ''; bars.textContent = '';
+        for (i = T - 1; i >= 0; i--) {
+          var tr = document.createElement('tr');
+          var f = (i === T - 1) ? 'Â_6 = δ_6（后面没有了）' : 'Â_' + (i + 1) + ' = ' + fmt(d[i]) + ' + ' + lam.toFixed(2) + ' × ' + fmt(A[i + 1]);
+          tr.innerHTML = '<td>' + (i === T - 1 ? '最后一个词' : '第 ' + (i + 1) + ' 个词') + '</td><td class="num">' + fmt(r[i]) + '</td><td class="num">' + V[i].toFixed(2) + '</td><td class="num">' + V[i + 1].toFixed(2) + '</td><td class="num">' + fmt(d[i]) + '</td><td class="sym">' + f + '</td><td class="num"><b>' + fmt(A[i]) + '</b></td><td class="num">' + fmt(r2(A[i] + V[i])) + '</td>';
+          tb.appendChild(tr);
+        }
+        var x0 = 70, gap = 104, w = 64, yZ = 150, scale = 280;
+        bars.appendChild(el('line', {x1: 50, y1: yZ, x2: 700, y2: yZ, stroke: 'var(--muted)'}));
+        bars.appendChild(el('text', {x: 360, y: 20, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 600, fill: 'var(--fg)'}, '六个位置的优势 Â_t（λ = ' + lam.toFixed(2) + '）'));
+        for (i = 0; i < T; i++) {
+          var h = Math.max(1.5, Math.abs(A[i]) * scale), up = A[i] >= 0, cx = x0 + i * gap + w / 2;
+          bars.appendChild(el('rect', {x: x0 + i * gap, y: up ? yZ - h : yZ, width: w, height: h, fill: up ? '#FDECEC' : '#EEF3FA', stroke: up ? '#C0392B' : '#3B6BB3', 'stroke-width': 1.5}));
+          bars.appendChild(el('text', {x: cx, y: up ? yZ - h - 6 : yZ + h + 14, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600, fill: 'var(--fg)'}, fmt(A[i])));
+          bars.appendChild(el('text', {x: cx, y: 205, 'text-anchor': 'middle', 'font-size': 12.5, fill: 'var(--fg)'}, i === T - 1 ? '最后一个词' : '第 ' + (i + 1) + ' 个词'));
+          bars.appendChild(el('text', {x: cx, y: 220, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--muted)'}, 'δ = ' + fmt(d[i])));
+        }
+        if (lam <= 0.005) note.textContent = 'λ = 0：每个位置的优势就是自己的 δ，完全信价值模型对下一步的估值；末尾那个 +0.58 的真实分只影响最后一个词。';
+        else if (lam >= 0.995) note.textContent = 'λ = 1：Â_t 等于"从 t 往后的真实奖励总和 − V(s_t)"，一个估值都不借。第 1 个词：0.53 − 0.20 = +0.33，和表里一致。';
+        else note.textContent = 'λ = ' + lam.toFixed(2) + '：末尾的 δ 往前传时每步乘 ' + lam.toFixed(2) + '，前面的词既分到一点末尾的真实信号，也借一点中间位置的估值来降噪。';
+      }
+      S.addEventListener('input', render);
+      var bs = document.querySelectorAll('.lbtn'); for (var b = 0; b < bs.length; b++) bs[b].addEventListener('click', function(){ S.value = this.getAttribute('data-l'); render(); });
+      render();
+    })();
+    </script>
+  </div>
+  <p class="cap">每一步保留两位小数再进下一步，表里每行可以用上一行验算。R_t 那一列就是价值 loss 的靶子：价值模型下一次应该把 V(s_t) 往它拉。</p>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <p class="eyebrow">07 · 取舍</p>
+  <h2>λ 调的是偏差与方差的比例，不是按位置给权重</h2>
+  <div class="fig">
+    <svg viewBox="0 0 720 260" width="100%" role="img" aria-label="λ 与偏差方差">
+      <line x1="80" y1="200" x2="660" y2="200" stroke="var(--muted)"/>
+      <line x1="80" y1="200" x2="80" y2="40" stroke="var(--muted)"/>
+      <text x="660" y="222" text-anchor="end" font-size="12.5" fill="var(--muted)">λ：0 → 1</text>
+      <text x="76" y="36" text-anchor="end" font-size="12.5" fill="var(--muted)">大</text>
+      <text x="76" y="204" text-anchor="end" font-size="12.5" fill="var(--muted)">小</text>
+      <!-- variance rising -->
+      <path d="M80,190 C300,185 480,150 660,60" fill="none" stroke="#3B6BB3" stroke-width="3"/>
+      <!-- bias falling -->
+      <path d="M80,70 C260,150 440,185 660,192" fill="none" stroke="#C0392B" stroke-width="3"/>
+      <text x="640" y="52" text-anchor="end" font-size="13" fill="#3B6BB3">方差：真实奖励用得越多，随机性越多</text>
+      <text x="100" y="62" font-size="13" fill="#C0392B">偏差：估值借得越多，价值模型的错越多</text>
+      <!-- markers -->
+      <g font-size="12" text-anchor="middle" fill="var(--fg)">
+        <line x1="80" y1="196" x2="80" y2="204" stroke="var(--fg)"/><text x="80" y="240">λ = 0</text><text x="80" y="254" fill="var(--muted)">只信价值模型</text>
+        <line x1="631" y1="196" x2="631" y2="204" stroke="var(--fg)"/><text x="631" y="240">λ = 0.95</text><text x="631" y="254" fill="var(--muted)">PPO、InstructGPT</text>
+        <line x1="660" y1="196" x2="660" y2="204" stroke="var(--fg)"/><text x="690" y="240">λ = 1</text>
+      </g>
+      <circle cx="631" cy="90" r="5" fill="#D98E04"/>
+      <text x="520" y="120" text-anchor="middle" font-size="12" fill="#D98E04">0.95：几乎全用真实回报，只借一点估值把噪声压下去</text>
+    </svg>
+  </div>
+  <p class="cap">示意曲线，无刻度。λ 对每个位置一视同仁：它改变的是"远处的 δ 传过来时打几折"，而不是"前面的词权重更高"。前面的词优势绝对值常常更大，那是因为开头的估值更不准（δ 更大），不是 λ 的作用。</p>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <p class="eyebrow">08 · 在 PPO 里</p>
+  <h2>截断 GAE：rollout 不到结束就停，末尾用估值接上</h2>
+  <div class="two">
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 26, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A["PPO 原论文：游戏与控制"]:::data
+  B[("每个 actor 只跑 T 步就停，<br/>episode 可能还没结束")]:::data
+  C{{"第 T 步之后的一切用 V(s_T) 顶替；<br/>递推从 δ_T−1 开始"}}:::loss
+  D["叫截断 GAE：<br/>PPO 论文式 (11)(12)"]:::model
+  A --> B --> C --> D
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 26, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A["RLHF：一条回答"]:::data
+  B[("回答写到结束符才停，<br/>episode 总是完整的")]:::data
+  C{{"结束之后没有未来：<br/>V(s_T+1) = 0；递推从最后一个词开始"}}:::loss
+  D["同一套递推，只是末尾不用顶替；<br/>上面的表就是这种情况"]:::model
+  A --> B --> C --> D
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <p class="eyebrow">09 · 去向</p>
+  <h2>两列输出各去一个 loss，价值模型自己的输出不参与自己的梯度</h2>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  G{{"GAE 算完：每个词一个 Â_t，一个 R_t = Â_t + V_old(s_t)"}}:::loss
+  N["常见实现：整批 Â 减均值除标准差（whitening）"]:::data
+  P["策略 loss：Â_t 当权重，当常数用，不回传梯度"]:::model
+  V["价值 loss：(V_φ(s_t) − R_t)²，拉估值去靠近靶子"]:::model
+  NEXT["下一轮：估值更准 → δ 更小、更可信 → 优势噪声更小"]:::data
+  G --> N --> P
+  G --> V --> NEXT
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="cap">这就是 actor 和 critic 互相喂：优势靠估值算，估值靠优势加回去的回报修。两边一起变好，谁也不等谁。</p>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <p class="eyebrow">10 · 公开边界</p>
+  <h2>哪些是论文写的，哪些是实现惯例</h2>
+  <div class="callouts">
+    <div class="co pub"><h3>Public algorithm（非 OpenAI 前置）</h3><ul>
+      <li>δ_t、k 步优势的望远镜相消、λ 几何加权与塌缩形式、λ 两端的 TD / 蒙特卡洛解释：GAE 论文（Schulman 等，UC Berkeley，2016）§3</li></ul></div>
+    <div class="co pub"><h3>Public algorithm（OpenAI）</h3><ul>
+      <li>截断 GAE 与 T 步 rollout、递推写法、λ = 0.95：PPO 论文式 (11)(12) 与 §6 超参</li>
+      <li>价值 loss 用回报靶子：PPO 论文式 (9)</li></ul></div>
+    <div class="co sys"><h3>Public system behavior</h3><ul>
+      <li>InstructGPT 的 γ = 1、λ = 0.95：附录 C.4（凭记忆，待核对）</li></ul></div>
+    <div class="co inf"><h3>Inference / 实现惯例</h3><ul>
+      <li>优势 whitening、回报靶子取 Â + V_old、末尾 V = 0 的处理：baselines、TRL、OpenRLHF 等实现的通行做法，论文未逐项写</li>
+      <li>示意数值（r、V）为本页自设，不是任何论文的数</li></ul></div>
+  </div>
+</section>
+
+<footer>关联卡：B1-ppo-human-preferences-2017 §11.3、§11.15、§11.20；前置概念见 V-29「GAE 前置地图」；每步奖励 r_t 的来路见 V-26「PPO × Next-token 训练图板」06b。</footer>
+</main>
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+</body></html>

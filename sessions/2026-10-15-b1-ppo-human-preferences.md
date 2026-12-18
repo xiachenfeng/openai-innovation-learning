@@ -30,7 +30,7 @@ B1 mastery 0（09-13 诊断：不知 PPO、RM、RLHF）。A5 mastery 1，E3 未�
 ## Questions Asked
 
 检查题四道（Q0 衔接 + Q1～Q3，见 Next Step），待答。
-追问：11.1 PPO 用到 LM 是否"从机器人跨到 LLM"；11.2 next-token 逐字 vs PPO 轨迹级偏好；11.3（另一 session，/eli5 PPO 绘本之后）"比平时高分就多做"的"平时"怎么定义 → 基线 V(s_t) 与 GAE；11.4 PPO 的网络图与 value head → 两种接法（共享躯干 / 独立价值模型），图追加到基线图板。 10-16 追问 11.5 LLM 里 PPO 的整体流程（InstructGPT 三步 + 一轮循环），两张图再追加到基线图板。 追问 11.6 逐 token 的 RM / KL / value 分数怎么合成总 loss（图 6 + T=4 数值例子，追加到基线图板）。 追问 11.7 PPO 是否在 OpenAI 引用前十（Semantic Scholar API，2026-10-16，第 3）。 追问 11.8 rollout 与 update 的交替、概率比 ρ_t 的本质（图 7、图 8 追加到基线图板）。 10-21 追问：LM head 具体是什么组件 → 写入 A1 §11.14，B1 §11.13 链接；同日追问"全模型参数分几块"，参数分区图（GPT-2 small 账本）写入 A1 §11.14，并按用户要求单独发布为图解页 https://claude.ai/artifact/GmGabuBSj1Aca5xJhwQgNy（V-27），已从本节图板移除；再追问"I have a → cat 的推理过程"，写入 A1 §11.15 并发布图解页 https://claude.ai/artifact/7c9XT52iZQhCDfJiuQsVg3（V-28）。
+追问：11.1 PPO 用到 LM 是否"从机器人跨到 LLM"；11.2 next-token 逐字 vs PPO 轨迹级偏好；11.3（另一 session，/eli5 PPO 绘本之后）"比平时高分就多做"的"平时"怎么定义 → 基线 V(s_t) 与 GAE；11.4 PPO 的网络图与 value head → 两种接法（共享躯干 / 独立价值模型），图追加到基线图板。 10-16 追问 11.5 LLM 里 PPO 的整体流程（InstructGPT 三步 + 一轮循环），两张图再追加到基线图板。 追问 11.6 逐 token 的 RM / KL / value 分数怎么合成总 loss（图 6 + T=4 数值例子，追加到基线图板）。 追问 11.7 PPO 是否在 OpenAI 引用前十（Semantic Scholar API，2026-10-16，第 3）。 追问 11.8 rollout 与 update 的交替、概率比 ρ_t 的本质（图 7、图 8 追加到基线图板）。 10-21 追问：LM head 具体是什么组件 → 写入 A1 §11.14，B1 §11.13 链接；同日追问"全模型参数分几块"，参数分区图（GPT-2 small 账本）写入 A1 §11.14，并按用户要求单独发布为图解页 [在线](https://claude.ai/artifact/GmGabuBSj1Aca5xJhwQgNy) · [本地](../artifacts/files/V-27.html)（V-27），已从本节图板移除；再追问"I have a → cat 的推理过程"，写入 A1 §11.15 并发布图解页 [在线](https://claude.ai/artifact/7c9XT52iZQhCDfJiuQsVg3) · [本地](../artifacts/files/V-28.html)（V-28）。
 
 ## My Answers
 
@@ -57,7 +57,7 @@ B1 mastery 0（09-13 诊断：不知 PPO、RM、RLHF）。A5 mastery 1，E3 未�
 
 ## 图解产出
 
-- 教练画的教学图：9 张（含衔接图写入 MOC、追问 11.2 对照图入卡），图板 https://claude.ai/artifact/U8pfXG1BpHr83eC6BJyTbg ；追问 11.3 另出 PPO 基线图板 https://claude.ai/artifact/WLVGDQAYB6fWJuiCTsaHNx ；同日 /eli5 PPO 绘本两页（英 https://claude.ai/artifact/W62d69PXW35bCnih2LQWAN 、中 https://claude.ai/artifact/WvB6r5iggPxUCXeBm4RqbS ），全部登记在 [[artifacts]]；其中 3 张（三进程闭环、PPO 训练循环、主线因果位置）写入 [[B1-ppo-human-preferences-2017]]，clip 情况表与两个 KL 对照表以表格入卡，时序图只留图板
+- 教练画的教学图：9 张（含衔接图写入 MOC、追问 11.2 对照图入卡），图板 [在线](https://claude.ai/artifact/U8pfXG1BpHr83eC6BJyTbg) · [本地](../artifacts/files/V-22.html) ；追问 11.3 另出 PPO 基线图板 [在线](https://claude.ai/artifact/WLVGDQAYB6fWJuiCTsaHNx) · [本地](../artifacts/files/V-25.html) ；同日 /eli5 PPO 绘本两页（英 [在线](https://claude.ai/artifact/W62d69PXW35bCnih2LQWAN) · [本地](../artifacts/files/V-23.html) 、中 [在线](https://claude.ai/artifact/WvB6r5iggPxUCXeBm4RqbS) · [本地](../artifacts/files/V-24.html) ），全部登记在 [[artifacts]]；其中 3 张（三进程闭环、PPO 训练循环、主线因果位置）写入 [[B1-ppo-human-preferences-2017]]，clip 情况表与两个 KL 对照表以表格入卡，时序图只留图板
 - 用户因果表转成的图：无
 - 复测填空结果与参考版差异：无
 

@@ -44,7 +44,7 @@ tags: [openai, hub, papers]
 | P-27 | Trust Region Policy Optimization（Schulman 等，UC Berkeley） | 2015 | 非 OpenAI，前置（R-9） | B1 | 无 | 仅提及 |
 | P-28 | Fine-Tuning Language Models from Human Preferences（Ziegler 等） | 2019 | OpenAI（B-19） | B1 提及，B2 待学 | 摘要 | 仅提及 |
 | P-29 | Sequence Level Training with Recurrent Neural Networks（MIXER，Ranzato 等） | 2015 | 非 OpenAI，前史（R-10） | B1 §11.1 | 无（凭记忆） | 仅提及 |
-| P-30 | High-Dimensional Continuous Control Using Generalized Advantage Estimation（GAE，Schulman 等） | 2016 | 非 OpenAI，前置（R-11） | B1 §11.3 | §3 式 (11)～(16) 的 δ_t 与 Â_t（凭记忆） | 仅引用 |
+| P-30 | High-Dimensional Continuous Control Using Generalized Advantage Estimation（GAE，Schulman 等） | 2016 | 非 OpenAI，前置（R-11） | B1 §11.3、§11.14～11.15、§11.22 | §3 式 (11)～(16) 的 δ_t 与 Â_t（凭记忆） | 仅引用 |
 | P-31 | Learning to Predict by the Methods of Temporal Differences（Sutton） | 1988 | 非 OpenAI，前置（R-12） | B1 §11.15 | 无（凭记忆） | 仅提及 |
 | P-32 | Simple Statistical Gradient-Following Algorithms（REINFORCE，Williams） | 1992 | 非 OpenAI，前置（R-13） | B1 §11.15 | 无（凭记忆） | 仅提及 |
 | P-33 | Policy Gradient Methods for RL with Function Approximation（Sutton 等） | 2000 | 非 OpenAI，前置（R-14） | B1 §11.15 | 无（凭记忆） | 仅提及 |
@@ -355,6 +355,7 @@ tags: [openai, hub, papers]
 | [[B1-ppo-human-preferences-2017]] §11.8 | §3 式 (6) L^CPI 的重要性采样来源与 conservative policy iteration 的命名；Algorithm 1 的 rollout / K-epoch 交替 |
 | [[B1-ppo-human-preferences-2017]] §11.9 | Algorithm 1：同一批数据用 K 个 epoch 的 minibatch 更新，K 在论文实验里取 3（Atari）到 10（MuJoCo）；每个 minibatch 重算 ρ_t |
 | [[B1-ppo-human-preferences-2017]] §11.10 | 式 (9) 的 L^VF 平方误差项与 c₁；式 (11)(12) 截断 GAE：Â_t = Σ (γλ)^l δ_{t+l}，末尾 δ 往前按 (γλ)^(T−t) 衰减 |
+| [[B1-ppo-human-preferences-2017]] §11.22 | 式 (11)(12) 的 T 步截断 GAE 与 V(s_T) 顶替；递推实现；λ=0.95 |
 | [[B1-ppo-human-preferences-2017]] §11.4 | §5：策略与 value 共享参数时用式 (9) 的合并损失；Atari CNN 躯干、MuJoCo 2×64 MLP（凭记忆） |
 | [[B1-ppo-human-preferences-2017]] §11.3 | §5 式 (10)～(12)：δ_t = r_t + γV(s_{t+1}) − V(s_t)，截断 GAE 求 Â_t；L^VF 的回报目标 V_t^targ |
 | [[B1-ppo-human-preferences-2017]] §7、§10.2 | 表 1：clip ε=0.2 最佳、无约束发散（数值待核对）；MuJoCo 7 环境领先 A2C、CEM、vanilla PG、TRPO；Atari 49 游戏全程均分领先、最后 100 局 ACER 更好；TRPO 不兼容共享网络与 dropout |
@@ -401,6 +402,7 @@ tags: [openai, hub, papers]
 |---|---|
 | [[B1-ppo-human-preferences-2017]] §11.3 | 优势 = 实际回报 − 基线 V(s)；减去不依赖动作的基线不改变梯度期望；λ 的偏差—方差权衡 |
 | [[B1-ppo-human-preferences-2017]] §11.14 | 题名、作者、arXiv 1506.02438、ICLR 2016；λ=0 为一步 TD、λ=1 为蒙特卡洛；实验为 TRPO + GAE 的 MuJoCo 运动控制（凭记忆） |
+| [[B1-ppo-human-preferences-2017]] §11.22 | §3：δ_t 定义；k 步优势的望远镜相消；GAE(γ,λ) 为 k 步优势按 (1−λ)λ^(k−1) 加权，塌缩为 Σ(γλ)^l δ_{t+l}（式 (16)，式号凭记忆）；λ=0 为 TD(0)、λ=1 为 MC |
 | [[B1-ppo-human-preferences-2017]] §11.17 | 贡献列表：公式已由 Kimura & Kobayashi 1998、Wawrzyński 2009 提出，本文的分析是新的、适用于在线与批量两种设定（搜索命中 arXiv v5，2026-10-23） |
 | [[B1-ppo-human-preferences-2017]] §11.15 | §2 Ψ_t 的六种取法；§3 k 步优势 Â^(k) 与其指数加权化简为 Σ(γλ)^l δ_{t+l}；V=V^π 时 E[δ_t] = A；用信赖域拟合 V_φ（凭记忆） |
 

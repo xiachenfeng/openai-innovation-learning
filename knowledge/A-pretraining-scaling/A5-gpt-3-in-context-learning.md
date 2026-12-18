@@ -548,7 +548,7 @@ flowchart TB
   class A,B,C gen
 ```
 
-图板：https://claude.ai/artifact/BbXMezmJyrEVJuUiyuXUmG（六张图：脑子大小、数据量、三种用法对比、尺寸与 ICL 增益示意、参数表、三句话）。
+图板：[在线](https://claude.ai/artifact/BbXMezmJyrEVJuUiyuXUmG) · [本地](../../artifacts/files/V-19.html)（六张图：脑子大小、数据量、三种用法对比、尺寸与 ICL 增益示意、参数表、三句话）。
 
 ### 11.10 SST-2 是什么（2026-10-11 追问）
 
@@ -723,10 +723,10 @@ E3（`experiments/in-context-learning/`）：GPT-2 四个开源尺寸（124M →
 
 本卡相关的 Artifact 页面，全表见 [[artifacts]]（私有链接，需登录 claude.ai）。
 
-- [GPT-3 In-context Learning 图板](https://claude.ai/artifact/Y83YHgaWwLJeEfaCwShnuX)（本节图板，2026-09-28）：meta-learning 框架、few-shot 一次前向、fine-tune vs in-context、主线因果位置、E3 设计。对应 全卡（7 张，4 张入卡）。
-- [GPT 一二三代](https://claude.ai/artifact/BbXMezmJyrEVJuUiyuXUmG)（ELI5 图解，2026-10-11）：脑子大小、数据量、三种用法、参数表。对应 §11.9。
-- [Induction Heads 图画书](https://claude.ai/artifact/Upa1wVEfQ4LBn2ahwG3aNh)（ELI5 图解，2026-10-11）：两个 head 配合完成「抄前文」的电路。对应 §11.5。
-- [MAML 小画书](https://claude.ai/artifact/XNdkqWJ1ezvEF5oFaBiH66)（ELI5 图解，2026-10-13）：显式梯度式 meta-learning 与 ICL 对照（非 OpenAI）。对应 §11.15。
+- [GPT-3 In-context Learning 图板](https://claude.ai/artifact/Y83YHgaWwLJeEfaCwShnuX) · [本地](../../artifacts/files/V-18.html)（本节图板，2026-09-28）：meta-learning 框架、few-shot 一次前向、fine-tune vs in-context、主线因果位置、E3 设计。对应 全卡（7 张，4 张入卡）。
+- [GPT 一二三代](https://claude.ai/artifact/BbXMezmJyrEVJuUiyuXUmG) · [本地](../../artifacts/files/V-19.html)（ELI5 图解，2026-10-11）：脑子大小、数据量、三种用法、参数表。对应 §11.9。
+- [Induction Heads 图画书](https://claude.ai/artifact/Upa1wVEfQ4LBn2ahwG3aNh) · [本地](../../artifacts/files/V-20.html)（ELI5 图解，2026-10-11）：两个 head 配合完成「抄前文」的电路。对应 §11.5。
+- [MAML 小画书](https://claude.ai/artifact/XNdkqWJ1ezvEF5oFaBiH66) · [本地](../../artifacts/files/V-21.html)（ELI5 图解，2026-10-13）：显式梯度式 meta-learning 与 ICL 对照（非 OpenAI）。对应 §11.15。
 
 ## 掌握证据
 

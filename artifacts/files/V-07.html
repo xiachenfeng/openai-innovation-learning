@@ -1,0 +1,203 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>A3 GPT-2 图板</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg: #F6F7F4; --ink: #1B1F24; --muted: #5B6470; --rule: #D9DDD6; --panel: #FFFFFF;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #14171B; --ink: #E6E8EB; --muted: #9AA3AE; --rule: #2B3138; --panel: #1C2026; }
+  }
+  :root[data-theme="dark"] { --bg: #14171B; --ink: #E6E8EB; --muted: #9AA3AE; --rule: #2B3138; --panel: #1C2026; }
+  body { background: var(--bg); color: var(--ink); font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif; font-size: 15px; line-height: 1.65; padding-block: 32px 64px; padding-inline: 20px; }
+  main { max-width: 920px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--rule); padding-bottom: 16px; margin-bottom: 28px; }
+  .eyebrow { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-size: 26px; font-weight: 700; margin: 4px 0 6px; text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 65ch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 14px 0 0; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+  section { margin-bottom: 36px; }
+  h2 { font-size: 18px; font-weight: 700; margin: 0 0 4px; text-wrap: balance; }
+  .lead { color: var(--muted); margin: 0 0 12px; max-width: 65ch; }
+  .fig { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 8px; overflow-x: auto; }
+  .fig pre.mermaid { margin: 0; min-width: 640px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pair .fig pre.mermaid { min-width: 300px; }
+  @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+  .note { margin: 10px 0 0; font-size: 14px; color: var(--muted); max-width: 65ch; }
+  .note b { color: var(--ink); font-weight: 500; }
+  table { border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  th, td { border-bottom: 1px solid var(--rule); padding: 6px 12px; text-align: left; }
+  th { font-weight: 500; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: 0.04em; }
+  td.n { font-variant-numeric: tabular-nums; text-align: right; }
+</style>
+
+<main>
+  <header>
+    <div class="eyebrow">Track A · Pretraining &amp; Scaling · 2026-09-19</div>
+    <h1>A3 GPT-2 图板</h1>
+    <p>zero-shot 与"prompt 即任务说明"。知识卡里保留同一份 mermaid 源码。</p>
+    <div class="legend">
+      <span><i style="background:#EEF3FA;border-color:#3B6BB3"></i>data 数据</span>
+      <span><i style="background:#FFF4E0;border-color:#D98E04"></i>model 可训练</span>
+      <span><i style="background:#F2F2F2;border-color:#888;border-style:dashed"></i>frozen 冻结</span>
+      <span><i style="background:#FDECEC;border-color:#C0392B"></i>loss 目标函数</span>
+      <span><i style="background:#EAF7EE;border-color:#2E8B57"></i>human 人工</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>图 1 · fine-tune 路径 vs prompt 路径</h2>
+    <p class="lead">同一个预训练 decoder，两条路：左边改参数，右边改输入。</p>
+    <div class="pair">
+      <div class="fig">
+<pre class="mermaid">
+flowchart TB
+  subgraph FT[GPT-1 · fine-tune 路径]
+    D[(标注数据 x → y)]:::data --> M1[decoder Θ<br/>全部参数更新]:::model
+    M1 --> W[新增 W_y]:::model
+    W --> L{{任务交叉熵}}:::loss
+    L -.梯度.-> M1
+  end
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+</pre>
+      </div>
+      <div class="fig">
+<pre class="mermaid">
+flowchart TB
+  subgraph PR[GPT-2 · prompt 路径]
+    P[(任务描述 + 输入<br/>都是文本)]:::data --> M2[decoder Θ<br/>冻结]:::frozen
+    M2 --> H[LM head<br/>对续写打分]:::frozen
+    H --> O[输出 = 续写<br/>或候选中概率最高者]:::data
+  end
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+</pre>
+      </div>
+    </div>
+    <p class="note"><b>右边没有 loss 节点。</b>zero-shot 推理时没有任何目标函数，任务信息从输入文本进入，产物是一段 prompt 而不是一份权重。</p>
+  </section>
+
+  <section>
+    <h2>图 2 · 任务写进文本：p(y | x) 变成 p(y | x, task)</h2>
+    <p class="lead">三者都是 token，问题退回到一个 next-token 语言模型。</p>
+    <div class="fig">
+<pre class="mermaid">
+flowchart LR
+  T["task 文本<br/>'TL;DR:' / 'Q: … A:' / 'english: … french:'"]:::data --> C[拼成一段序列<br/>task + x]:::data
+  X[输入 x<br/>文章 / 问题 / 英文句]:::data --> C
+  C --> LM[同一个 LM<br/>next-token 预测]:::frozen
+  LM --> Y[续写 = 输出 y]:::data
+  WT[(WebText<br/>800 万文档, 40GB<br/>自然含有这些格式)]:::data -->|预训练时见过| LM
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+</pre>
+    </div>
+    <p class="note"><b>看 WebText 那条边。</b>prompt 能起作用的前提是训练文本里自然出现过类似的"任务格式"，论文第 2 节专门展示了 WebText 里的翻译对与问答对。这是 A2 那句"表征里已有特征"的延伸：连任务格式也要在表征里。</p>
+  </section>
+
+  <section>
+    <h2>图 3 · 规模与 zero-shot 表现</h2>
+    <p class="lead">四个尺寸，同一份 WebText，同一个目标函数。表现随参数量近似对数线性上升，且最大模型仍未拟合完 WebText。</p>
+    <div class="fig">
+<pre class="mermaid">
+flowchart LR
+  S1[117M<br/>12 层 · d 768]:::model --> S2[345M<br/>24 层 · d 1024]:::model --> S3[762M<br/>36 层 · d 1280]:::model --> S4[1542M<br/>48 层 · d 1600]:::model
+  S4 -->|"WebText 仍 underfit"| Q{下一步该多大？}
+  Q -.-> A4[A4 Scaling Laws]:::data
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+</pre>
+    </div>
+    <table>
+      <tr><th>任务（zero-shot）</th><th>GPT-2 1.5B</th><th>对照</th></tr>
+      <tr><td>语言建模 8 个数据集</td><td class="n">7 个 SOTA</td><td>无微调</td></tr>
+      <tr><td>LAMBADA 准确率</td><td class="n">63.2%</td><td>此前 SOTA 59.2%</td></tr>
+      <tr><td>CoQA 阅读理解 F1</td><td class="n">55</td><td>监督基线约 65～89</td></tr>
+      <tr><td>WMT-14 法→英 BLEU</td><td class="n">11.5</td><td>监督系统 30+</td></tr>
+      <tr><td>Natural Questions 精确匹配</td><td class="n">4.1%</td><td>最小模型约 0.8%</td></tr>
+    </table>
+    <p class="note"><b>读法。</b>语言建模本身很强，下游任务离监督 SOTA 还远，但随规模单调上升。数字凭记忆写入，卡片里标了待核对。</p>
+  </section>
+</main>
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+</body></html>

@@ -1,0 +1,271 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Next-token 推理一步</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* 版式：一页一条推理轨迹，节点只写"组件 → 张量形状"，右侧小表给数值细节 */
+:root{
+  --bg:#F7F5EF; --paper:#FFFFFF; --ink:#1E2229; --muted:#5B6270; --line:#D9D4C7;
+  --accent:#8A5A00; --accent-soft:#FFF4E0; --blue:#3B6BB3; --blue-soft:#EEF3FA;
+  --serif:"Noto Serif SC",Georgia,serif; --sans:"IBM Plex Sans",-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15181D; --paper:#1D2128; --ink:#E8E6E0; --muted:#A3A9B4; --line:#333944;
+    --accent:#E0A63C; --accent-soft:#2A2416; --blue:#8FB0E6; --blue-soft:#1B2534;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15181D; --paper:#1D2128; --ink:#E8E6E0; --muted:#A3A9B4; --line:#333944;
+  --accent:#E0A63C; --accent-soft:#2A2416; --blue:#8FB0E6; --blue-soft:#1B2534;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;padding-inline:16px;padding-block:28px 64px}
+main{max-width:860px;margin:0 auto;display:grid;gap:22px}
+header h1{font-family:var(--serif);font-weight:700;font-size:clamp(1.4rem,3vw,1.9rem);margin:0 0 4px;text-wrap:balance}
+header p{color:var(--muted);margin:0;max-width:65ch}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.8rem;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid}
+.fig{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto}
+.fig pre.mermaid{margin:0;display:flex;justify-content:center}
+.cap{color:var(--muted);font-size:.85rem;margin:0}
+h2{font-family:var(--serif);font-weight:500;font-size:1.1rem;margin:0}
+section{display:grid;gap:10px;min-width:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.two>*{min-width:0}
+pre.text{font-family:var(--mono);font-size:.82rem;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;margin:0;line-height:1.5}
+table{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:.78rem;letter-spacing:.04em}
+.tbl{overflow-x:auto}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">A1 · GPT-2 small · d = 768，12 头 × 64，V = 50,257</div>
+  <h1>"I have a" → " cat"：一次 next-token 推理的张量轨迹</h1>
+  <p>三个 token 进去，最后一个位置吐出下一个 token 的分布。圆柱是数据张量（随输入变），方框是参数（训练后固定）。节点里的数字是张量形状（T = 3 是序列长度）；边上的文字是没有参数的计算。</p>
+  <div class="legend">
+    <span><i style="background:#EEF3FA;border-color:#3B6BB3;border-radius:8px"></i>数据张量（随输入变，圆柱）</span>
+    <span><i style="background:#FFF4E0;border-color:#D98E04"></i>参数（训练后固定，方框）</span>
+    <span><i style="background:#F2F2F2;border-color:#888;border-style:dashed"></i>无参数的计算</span>
+  </div>
+</header>
+
+<section>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 18, "rankSpacing": 16, "padding": 8}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  IDS[("ids 3 个，<br/>I · have · a")]:::data
+  WTE["词嵌入表 wte，<br/>50257 × 768"]:::param
+  EMB[("wte 查表结果，<br/>3 × 768")]:::data
+  WPE["位置嵌入表 wpe，<br/>1024 × 768，取前 3 行"]:::param
+  X0[("x，<br/>3 × 768")]:::data
+  subgraph BLK["block ×12：每层读入 x，写出新的 x，都是 3 × 768"]
+    direction TB
+    LN1["层归一化₁：缩放 γ₁、偏移 β₁，<br/>各 768"]:::param
+    XN[("LN₁(x)，<br/>3 × 768")]:::data
+    WQKV["注意力投影 W_Q W_K W_V，<br/>768 × 2304"]:::param
+    QKV[("Q、K、V，<br/>各 12 头 × 3 × 64")]:::data
+    SCORE[("注意力分数，<br/>12 × 3 × 3，上三角 −∞")]:::data
+    ATTW[("注意力权重，<br/>12 × 3 × 3")]:::data
+    HEADS[("各头输出 12 × 3 × 64，<br/>拼回 3 × 768")]:::data
+    WO["注意力输出投影 W_O，<br/>768 × 768"]:::param
+    X1[("x + attn，<br/>3 × 768")]:::data
+    LN2["层归一化₂：γ₂、β₂，<br/>各 768"]:::param
+    W1["MLP 升维 W_1，<br/>768 × 3072"]:::param
+    HID[("GELU 之后，<br/>3 × 3072")]:::data
+    W2["MLP 降维 W_2，<br/>3072 × 768"]:::param
+    X2[("x + mlp，<br/>3 × 768")]:::data
+    XN --> QKV
+    QKV -->|"Q·Kᵀ / √64 + mask"| SCORE
+    SCORE -->|"softmax 沿 key 轴"| ATTW
+    ATTW -->|"乘 V"| HEADS
+    HEADS --> X1
+    X1 -->|"LN₂ → 乘 W_1 → GELU"| HID
+    HID --> X2
+    LN1 --> XN
+    WQKV --> QKV
+    WO --> X1
+    LN2 --> HID
+    W1 --> HID
+    W2 --> X2
+  end
+  HALL[("12 层之后的 x，<br/>3 × 768")]:::data
+  XLAST[("最后一行，' a' 的位置，<br/>768")]:::data
+  LNF["末层归一化 ln_f：γ_f、β_f，<br/>各 768"]:::param
+  HLAST[("h₂，<br/>768")]:::data
+  HEAD["输出头 LM head = wteᵀ，<br/>768 × 50257，与词嵌入表共享"]:::param
+  LOGITS[("logits，<br/>50257")]:::data
+  PROB[("p，<br/>50257，最大项 ' cat'")]:::data
+  KV[("KV cache：每层 K、V 各 12 × 3 × 64，<br/>下一步只算 ' cat' 一行")]:::data
+  IDS --> EMB
+  WTE --> EMB
+  EMB --> X0
+  WPE --> X0
+  X0 --> XN
+  X0 -.->|"残差"| X1
+  X1 -.->|"残差"| X2
+  X2 -->|"×12 层后"| HALL
+  HALL -->|"取最后一行"| XLAST
+  XLAST --> HLAST
+  LNF --> HLAST
+  HLAST --> HEAD --> LOGITS
+  WTE -.->|"同一张矩阵"| HEAD
+  LOGITS -->|"softmax"| PROB
+  QKV -.-> KV
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef param fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef op    fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  </pre></div>
+  <p class="cap">token id 按 GPT-2 BPE 词表凭记忆写出（"I" = 40，" have" = 423，" a" = 257，" cat" = 3797），待用 tiktoken 核对；" cat" 是最可能的续写之一，具体概率值未实际运行。</p>
+</section>
+
+<section>
+  <h2>追问：LM head 的参数就是归一化参数吗？不是</h2>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>末层归一化 ln_f</th><th>LM head（输出头）</th></tr></thead>
+    <tbody>
+      <tr><td>参数</td><td>γ_f、β_f 两个 768 维向量，共 1,536 个数</td><td>一个 768 × 50257 的矩阵，3,860 万个数；GPT-2 与词嵌入表 wte 共享，不另存一份，但它就是那张表</td></tr>
+      <tr><td>做什么</td><td>把 h 的每一行标准化后逐维缩放、偏移，只管尺度，不碰词表</td><td>h₂ 与 50257 个词向量各做一次点积，得到 logits</td></tr>
+      <tr><td>输入 → 输出</td><td>768 → 768</td><td>768 → 50257</td></tr>
+      <tr><td>不共享时</td><td>不变</td><td>要单独多存 3,860 万参数</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">两者在图上相邻，但归一化只决定送进 LM head 的向量尺度；真正把 768 维变成 5 万个分数的是那张共享的嵌入矩阵。上图已把 LM head 补成明确的参数方框。</p>
+</section>
+
+<section>
+  <div class="two">
+    <div>
+      <h2>注意力分数矩阵（每个头一张，3 × 3）</h2>
+      <pre class="text">        key: I    have   a
+query I     [ s₀₀   −∞    −∞ ]
+query have  [ s₁₀   s₁₁   −∞ ]
+query a     [ s₂₀   s₂₁   s₂₂ ]
+softmax 沿每一行；−∞ 处权重为 0
+第 3 行 = ' a' 位置看前面全部三个 token</pre>
+    </div>
+    <div>
+      <h2>三个位置各自在预测什么</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>位置</th><th>输入 token</th><th>它的 logits 在预测</th><th>推理时</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>I</td><td>" have" 这一位</td><td>算了但不用</td></tr>
+          <tr><td>1</td><td>have</td><td>" a" 这一位</td><td>算了但不用</td></tr>
+          <tr><td>2</td><td>a</td><td>第 4 个 token</td><td>只用这一行 → " cat"</td></tr>
+        </tbody>
+      </table></div>
+      <p class="cap">训练时三行 logits 全部与下一个 token 算交叉熵（teacher forcing）；推理时只读最后一行。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>最后一步的数值形状</h2>
+  <pre class="text">x[2]          [768]            ' a' 位置经过 12 层后的残差流，只取这一行
+h₂ = ln_f(x[2])  [768]         LayerNorm 逐行独立，推理只对这一行做；训练时三行都做
+wte           [50257, 768]     每个 token 一行向量（与 LM head 共享）
+logits = h₂ @ wteᵀ   [50257]  h₂ 与 5 万个词向量各做一次点积
+p = softmax(logits)  [50257]  例：p[' cat'] 最大，p[' dog']、p[' lot'] 次之（示意，未运行）
+采样或取最大 → ' cat'，拼到文本末尾 → 下一步输入 4 个 token
+下一步：只对 ' cat' 算新的一行 Q K V，K V 与 cache 里的 3 行拼成 4 行</pre>
+</section>
+<section>
+  <h2>追问：生成 ' cat' 之后，第二步怎么推</h2>
+  <pre class="text">输入 x_new          768            ' cat' 这一行（第 1 层是 wte[3797] + wpe[3]，之后是上一层输出）
+LN₁ → W_QKV        q k v 各 12 × 1 × 64     只为新 token 算一行；q 用完即弃
+k v 追加 cache      本层 K、V 各 12 × 4 × 64  前 3 行不重算，从 cache 读
+q·Kᵀ/√64 + mask    分数 12 × 1 × 4          一行 query 看 4 个 key
+softmax → @V       12 × 1 × 64 → 拼回 768
+W_O，残差，LN₂，W_1，GELU，W_2，残差 → 768，送下一层（层间串行，只有头内并行）
+……12 层之后：ln_f → 乘 wteᵀ → logits 50257 → softmax → 采样或取最大 → 第 5 个 token</pre>
+  <div class="tbl"><table>
+    <thead><tr><th>说法</th><th>对不对</th><th>修正</th></tr></thead>
+    <tbody>
+      <tr><td>逐层建立 12 层的 QKV</td><td>对</td><td>只为新 token 建一行；k、v 进 cache，q 不存；层间严格串行，第 l 层要等第 l−1 层输出</td></tr>
+      <tr><td>最后 LM head 做一次大矩阵乘</td><td>对</td><td>取最后一行过 ln_f，再乘 768 × 50257 的共享矩阵，是每步最大的一次乘法</td></tr>
+      <tr><td>选最大的作为下一个词</td><td>一种选法</td><td>取最大 = 贪心解码；实际多按概率采样，加 temperature、top-p；GPT-3 论文生成式任务用 beam search</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">第一步（prefill）3 个 token 一起算、3 行并行，顺便把三行 K、V 存进 cache；之后每一步（decode）只算一行。没有 cache 时每步要重算全部位置，总开销随长度平方增长。</p>
+</section>
+</main>
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+</body></html>

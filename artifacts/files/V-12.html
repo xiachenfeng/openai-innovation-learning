@@ -1,0 +1,246 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>对数尺度图画书</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --paper:#F3F7FC; --grid:#DCE6F2; --ink:#1B2A4A; --soft:#5A6B8C;
+  --card:#FFFFFF; --line:#C9D6E8;
+  --lin:#8A96AE; --log:#3B6FE0; --dot:#E0484E; --hop:#1F9D6B; --hl:#FFE27A;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+    --card:#18223A; --line:#2C3A5A;
+    --lin:#7C88A3; --log:#6E9BFF; --dot:#FF6B70; --hop:#3CCB93; --hl:#6B5A12;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+  --card:#18223A; --line:#2C3A5A;
+  --lin:#7C88A3; --log:#6E9BFF; --dot:#FF6B70; --hop:#3CCB93; --hl:#6B5A12;
+}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC",sans-serif;
+  font-size:17px; line-height:1.6;
+}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:40px 80px;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(34px,7vw,56px)}
+h2{font-size:clamp(24px,4.5vw,34px)}
+.lede{font-size:clamp(18px,3vw,22px);margin:10px 0 0;max-width:34em}
+.mark{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.page{display:flex;flex-direction:column;gap:14px}
+.tag{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.08em;color:var(--soft);text-transform:uppercase}
+.say{margin:0;max-width:36em;font-size:18px}
+.small{font-size:14px;color:var(--soft);margin:0}
+figure{margin:0;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:"Noto Sans SC",system-ui,sans-serif;fill:var(--ink)}
+.mono{font-family:"JetBrains Mono",monospace}
+.toggle{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.toggle button{font:inherit;font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-size:20px;padding:6px 18px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--log);border-color:var(--log);color:var(--card)}
+.toggle button:focus-visible{outline:3px solid var(--dot);outline-offset:3px}
+#pts circle{transition:cx .7s cubic-bezier(.3,.8,.3,1),cy .7s cubic-bezier(.3,.8,.3,1)}
+.tick{transition:opacity .4s}
+@media (prefers-reduced-motion:reduce){#pts circle,.tick{transition:none}}
+.traps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:700px){.traps{grid-template-columns:1fr}}
+.trap{display:flex;flex-direction:column;gap:8px}
+.trap b.h{font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;font-size:22px}
+.trap p{margin:0;font-size:16px}
+</style>
+
+<div class="wrap">
+
+<header class="page">
+  <span class="tag">Scaling laws · 读图第一课</span>
+  <h1>对数尺：<br>每走一格，<span class="mark">乘以 10</span></h1>
+  <p class="lede">普通尺子每格 +1。对数尺子每格 ×10。<br>Scaling laws 的图几乎全用后者。</p>
+</header>
+
+<!-- 1. two rulers -->
+<section class="page">
+  <h2>两把尺子</h2>
+  <figure><svg id="rulers" viewBox="0 0 760 250" role="img" aria-label="上面普通尺每格加一，下面对数尺每格乘十"></svg></figure>
+</section>
+
+<!-- 2. toggle -->
+<section class="page">
+  <h2>为什么非用它不可？</h2>
+  <p class="say">模型从 <b>100 万</b>参数长到 <b>1000 亿</b>，差了 10 万倍。<br>点一下，看看同样 6 个模型在两种纸上长什么样。</p>
+  <figure>
+    <div class="toggle" role="group" aria-label="坐标纸">
+      <button id="bLin" type="button" aria-pressed="true">普通纸</button>
+      <button id="bLog" type="button" aria-pressed="false">对数纸</button>
+    </div>
+    <svg id="chart" viewBox="0 0 760 360" role="img" aria-label="6 个模型的参数量和 loss，可切换普通坐标和双对数坐标">
+      <g id="axes"></g><g id="guide"></g><g id="pts"></g><g id="lbl"></g>
+    </svg>
+  </figure>
+  <p class="say" id="verdict"></p>
+  <p class="small">点的位置按 Kaplan 2020 的拟合式算出：L(N) = (N / 8.8×10<sup>13</sup>)<sup>−0.076</sup>。只是公式的点，不是真实训练记录。</p>
+</section>
+
+<!-- 3. multiply becomes add -->
+<section class="page">
+  <h2>乘法变成走路</h2>
+  <figure><svg id="hops" viewBox="0 0 760 200" role="img" aria-label="小青蛙在对数尺上每跳一次乘以十，跳的距离都一样"></svg></figure>
+  <p class="say">在对数尺上，1→10 和 1000→10000 <b>一样远</b>。<br>“多少倍”变成了“走几步”。</p>
+</section>
+
+<!-- 4. staircase -->
+<section class="page">
+  <h2>幂律 = 整齐的楼梯</h2>
+  <figure><svg id="stairs" viewBox="0 0 760 330" role="img" aria-label="横着每走一格乘十，竖着每次都乘 0.84，形成等高楼梯，连起来是直线"></svg></figure>
+  <p class="say">参数每 <b>×10</b>，loss 每次都 <b>×0.84</b>（少 16%）。<br>每级台阶一样高 → 连起来就是直线。<span class="mark">直线的斜率 = 那个小指数 0.076</span>。</p>
+  <p class="small">10<sup>−0.076</sup> ≈ 0.84。两边取 log：log L = −0.076 · log N + 常数，正是一条直线。</p>
+</section>
+
+<!-- 5. traps -->
+<footer class="page">
+  <h2>看对数图的三个坑</h2>
+  <div class="traps">
+    <figure class="trap">
+      <svg viewBox="0 0 220 120" aria-hidden="true">
+        <path d="M20,30 L200,90" stroke="var(--log)" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <text x="110" y="28" text-anchor="middle" font-size="15">看着陡</text>
+        <text x="110" y="115" text-anchor="middle" font-size="15" style="fill:var(--soft)">其实 ×10 才少 16%</text>
+      </svg>
+      <b class="h">直线 ≠ 进步快</b>
+      <p>一格就是 10 倍的钱。线再直，每一步都很贵。</p>
+    </figure>
+    <figure class="trap">
+      <svg viewBox="0 0 220 120" aria-hidden="true">
+        <path d="M20,20 C90,60 130,85 200,92" stroke="var(--log)" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <path d="M20,98 H200" stroke="var(--dot)" stroke-width="3" stroke-dasharray="6 6" fill="none"/>
+        <text x="110" y="115" text-anchor="middle" font-size="15" style="fill:var(--soft)">地板：猜不中的部分</text>
+      </svg>
+      <b class="h">尾巴会弯</b>
+      <p>loss 有下限（数据本身的随机性）。靠近地板时，直线会慢慢变平。</p>
+    </figure>
+    <figure class="trap">
+      <svg viewBox="0 0 220 120" aria-hidden="true">
+        <path d="M20,60 H200" stroke="var(--ink)" stroke-width="3" fill="none"/>
+        <text x="20" y="45" text-anchor="middle" font-size="16">0?</text>
+        <text x="20" y="90" text-anchor="middle" font-size="22" style="fill:var(--dot)">✗</text>
+        <text x="200" y="45" text-anchor="middle" font-size="14" class="mono">10⁻⁹⁹⁹…</text>
+        <text x="110" y="115" text-anchor="middle" font-size="15" style="fill:var(--soft)">永远走不到 0</text>
+      </svg>
+      <b class="h">没有 0</b>
+      <p>对数尺往左只会 ÷10 再 ÷10，画不出 0 或负数。</p>
+    </figure>
+  </div>
+  <p class="small">上一页：Scaling Laws 图画书。深挖：knowledge/A-pretraining-scaling/scaling-laws.md</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+  const txt=(s,a,p)=>{const e=el("text",a,p);e.textContent=s;return e};
+  const sup=["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹"];
+  const pow10=k=>"10"+String(k).split("").map(c=>sup[+c]).join("");
+
+  // 1. rulers
+  const r=document.getElementById("rulers");
+  function ruler(y,labels,color,title,note){
+    el("rect",{x:40,y:y,width:680,height:44,rx:8,fill:color,opacity:.18},r);
+    el("rect",{x:40,y:y,width:680,height:44,rx:8,fill:"none",stroke:color,"stroke-width":2.5},r);
+    labels.forEach((s,i)=>{const x=60+i*128;
+      el("line",{x1:x,y1:y,x2:x,y2:y+18,stroke:color,"stroke-width":3},r);
+      txt(s,{x:x,y:y+38,"text-anchor":"middle","font-size":17,"font-weight":700},r);
+      if(i<labels.length-1) txt(note,{x:x+64,y:y-8,"text-anchor":"middle","font-size":15,style:"fill:var(--soft)"},r);
+    });
+    txt(title,{x:40,y:y-30,"font-size":20,"font-weight":700},r);
+  }
+  ruler(52,["0","1","2","3","4","5"],"var(--lin)","普通尺","+1");
+  ruler(170,["1","10","100","1000","1万","10万"],"var(--log)","对数尺","×10");
+
+  // 2. toggle chart
+  const Ns=[1e6,1e7,1e8,1e9,1e10,1e11];
+  const names=["100万","1000万","1亿","10亿","100亿","1000亿"];
+  const L=N=>Math.pow(N/8.8e13,-0.076);
+  const Ls=Ns.map(L);
+  const X0=90,X1=720,Y0=300,Y1=30;
+  const Lmin=1.5,Lmax=4.3;
+  const sx={lin:N=>X0+(X1-X0)*N/1e11, log:N=>X0+(X1-X0)*(Math.log10(N)-6)/5};
+  const sy={lin:l=>Y0-(Y0-Y1)*(l-Lmin)/(Lmax-Lmin), log:l=>Y0-(Y0-Y1)*(Math.log10(l)-Math.log10(Lmin))/(Math.log10(Lmax)-Math.log10(Lmin))};
+  const ax=document.getElementById("axes"), gd=document.getElementById("guide"), pts=document.getElementById("pts"), lbl=document.getElementById("lbl");
+  el("path",{d:`M${X0},${Y1-10} V${Y0} H${X1+20}`,stroke:"var(--soft)","stroke-width":2.5,fill:"none"},ax);
+  txt("参数量 N →",{x:X1+20,y:Y0+50,"text-anchor":"end","font-size":15,style:"fill:var(--soft)"},ax);
+  txt("loss",{x:X0-10,y:Y1-16,"text-anchor":"end","font-size":15,style:"fill:var(--soft)"},ax);
+  [2,3,4].forEach(v=>txt(String(v),{class:"ytick",x:X0-12,y:0,"text-anchor":"end","font-size":14,style:"fill:var(--soft)","data-v":v},ax));
+  const xt=Ns.map((N,i)=>txt(names[i],{class:"xtick",x:0,y:Y0+24,"text-anchor":"middle","font-size":13,style:"fill:var(--soft)"},ax));
+  const line=el("path",{d:"",stroke:"var(--log)","stroke-width":3,"stroke-dasharray":"3 8","stroke-linecap":"round",fill:"none",opacity:0},gd);
+  const dots=Ns.map(()=>el("circle",{r:9,fill:"var(--dot)",cx:X0,cy:Y0},pts));
+  const squish=txt("5 个点挤成一团 😵",{x:X0+60,y:70,"font-size":18,"font-weight":700},lbl);
+  const squishArrow=el("path",{d:"",stroke:"var(--ink)","stroke-width":2.5,fill:"none","stroke-linecap":"round"},lbl);
+  const verdict=document.getElementById("verdict");
+  function draw(mode){
+    const fx=sx[mode], fy=sy[mode];
+    dots.forEach((d,i)=>{d.setAttribute("cx",fx(Ns[i]).toFixed(1));d.setAttribute("cy",fy(Ls[i]).toFixed(1))});
+    ax.querySelectorAll(".ytick").forEach(t=>t.setAttribute("y",(fy(+t.dataset.v)+5).toFixed(1)));
+    xt.forEach((t,i)=>{t.setAttribute("x",fx(Ns[i]).toFixed(1)); t.style.opacity=(mode==="lin"&&i<5)?(i===0?1:0):1});
+    if(mode==="lin"){ xt[0].textContent="0～100亿"; } else { xt[0].textContent=names[0]; }
+    line.setAttribute("d",`M${fx(Ns[0])},${fy(Ls[0])} L${fx(Ns[5])},${fy(Ls[5])}`);
+    line.setAttribute("opacity",mode==="log"?1:0);
+    squish.style.opacity=mode==="lin"?1:0;
+    squishArrow.setAttribute("d",mode==="lin"?`M${X0+70},80 Q${X0+30},110 ${X0+12},${fy(Ls[2])-14}`:"");
+    verdict.innerHTML=mode==="lin"
+      ? "普通纸：前 5 个模型全挤在最左边，看不出任何规律。"
+      : "对数纸：6 个点<b>等距排开</b>，还连成了<b>一条直线</b>。";
+    document.getElementById("bLin").setAttribute("aria-pressed",mode==="lin");
+    document.getElementById("bLog").setAttribute("aria-pressed",mode==="log");
+  }
+  document.getElementById("bLin").onclick=()=>draw("lin");
+  document.getElementById("bLog").onclick=()=>draw("log");
+  draw("lin");
+
+  // 3. hops
+  const h=document.getElementById("hops");
+  el("path",{d:"M40,150 H720",stroke:"var(--log)","stroke-width":4,fill:"none"},h);
+  for(let i=0;i<=5;i++){const x=60+i*128;
+    el("line",{x1:x,y1:142,x2:x,y2:158,stroke:"var(--log)","stroke-width":3},h);
+    txt(i===0?"1":pow10(i),{x,y:185,"text-anchor":"middle","font-size":17,"font-weight":700},h);
+    if(i<5){
+      el("path",{d:`M${x+6},136 Q${x+64},40 ${x+122},136`,stroke:"var(--hop)","stroke-width":3,fill:"none","stroke-dasharray":"2 7","stroke-linecap":"round"},h);
+      el("path",{d:`M${x+112},128 L${x+122},138 L${x+124},124`,stroke:"var(--hop)","stroke-width":3,fill:"none","stroke-linecap":"round","stroke-linejoin":"round"},h);
+      txt("×10",{x:x+64,y:78,"text-anchor":"middle","font-size":18,"font-weight":700,style:"fill:var(--hop)"},h);
+    }
+  }
+  txt("🐸",{x:60,y:130,"text-anchor":"middle","font-size":30},h);
+
+  // 4. stairs (log-log, real Kaplan exponent)
+  const s=document.getElementById("stairs");
+  const SX0=110,SX1=700,SY0=270,SY1=40;
+  const lx=k=>SX0+(SX1-SX0)*k/5;
+  const lLo=Math.log10(Ls[5])-0.02, lHi=Math.log10(Ls[0])+0.02;
+  const ly=l=>SY0-(SY0-SY1)*(Math.log10(l)-lLo)/(lHi-lLo);
+  el("path",{d:`M${SX0},${SY1-14} V${SY0} H${SX1+20}`,stroke:"var(--soft)","stroke-width":2.5,fill:"none"},s);
+  txt("参数量（对数）→",{x:SX1+20,y:SY0+48,"text-anchor":"end","font-size":15,style:"fill:var(--soft)"},s);
+  txt("loss（对数）",{x:SX0-10,y:SY1-20,"text-anchor":"end","font-size":15,style:"fill:var(--soft)"},s);
+  let d="";
+  Ns.forEach((N,i)=>{const x=lx(i), y=ly(Ls[i]);
+    txt(names[i],{x,y:SY0+24,"text-anchor":"middle","font-size":13,style:"fill:var(--soft)"},s);
+    txt(Ls[i].toFixed(2),{x:SX0-12,y:y+5,"text-anchor":"end","font-size":13,class:"mono",style:"fill:var(--soft)"},s);
+    if(i<5){const x2=lx(i+1), y2=ly(Ls[i+1]);
+      el("path",{d:`M${x},${y} H${x2} V${y2}`,stroke:"var(--hop)","stroke-width":4,fill:"none","stroke-linejoin":"round"},s);
+      txt("×0.84",{x:x2+8,y:(y+y2)/2+5,"font-size":14,"font-weight":700,style:"fill:var(--hop)"},s);
+    }
+  });
+  el("path",{d:`M${lx(0)},${ly(Ls[0])} L${lx(5)},${ly(Ls[5])}`,stroke:"var(--log)","stroke-width":3,"stroke-dasharray":"3 8","stroke-linecap":"round",fill:"none"},s);
+  Ns.forEach((N,i)=>el("circle",{cx:lx(i),cy:ly(Ls[i]),r:8,fill:"var(--dot)"},s));
+  txt("斜率 = −0.076",{x:lx(2.4),y:ly(Ls[2])-38,"font-size":18,"font-weight":700,style:"fill:var(--log)"},s);
+})();
+</script>
+</body></html>

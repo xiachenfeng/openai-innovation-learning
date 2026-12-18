@@ -1,0 +1,861 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>PPO × Next-token 训练图板</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one column of stations along the training loop; each station = one big diagram + ≤3 lines. Entities and data flow first, math last. */
+:root{
+  --bg:#F7F8FA; --fg:#17202B; --muted:#5B6878; --line:#D9DEE6; --card:#FFFFFF;
+  --model:#FFF4E0; --model-s:#D98E04;
+  --data:#EEF3FA;  --data-s:#3B6BB3;
+  --loss:#FDECEC;  --loss-s:#C0392B;
+  --human:#EAF7EE; --human-s:#2E8B57;
+  --accent:#3B6BB3;
+  --body:"Noto Sans SC",-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12161C; --fg:#E7EBF0; --muted:#9AA6B5; --line:#2A313B; --card:#1A2029; --accent:#8FB3E8; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#12161C; --fg:#E7EBF0; --muted:#9AA6B5; --line:#2A313B; --card:#1A2029; --accent:#8FB3E8; color-scheme:dark }
+
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:1040px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.2;margin:0 0 8px;text-wrap:balance;font-weight:700}
+.lead{font-size:17px;color:var(--muted);max-width:40em;margin:0 0 6px}
+.thesis{font-size:19px;font-weight:500;border-left:4px solid var(--model-s);padding:6px 14px;margin:18px 0 0;background:var(--card)}
+section{margin-top:56px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin:0 0 4px}
+h2{font-size:clamp(20px,2.6vw,26px);margin:0 0 10px;text-wrap:balance}
+p{max-width:42em;margin:6px 0}
+.fig{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-top:14px;overflow-x:auto}
+.fig pre.mermaid{margin:0;display:flex;justify-content:center;background:transparent}
+.fig pre.mermaid svg{max-width:100%;height:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.two>.fig{margin-top:0;min-width:0}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.cap{font-size:13.5px;color:var(--muted);margin:10px 0 0;max-width:none}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1.5px solid}
+.sw-model{background:var(--model);border-color:var(--model-s)}
+.sw-data{background:var(--data);border-color:var(--data-s)}
+.sw-loss{background:var(--loss);border-color:var(--loss-s)}
+.sw-human{background:var(--human);border-color:var(--human-s)}
+
+/* entity cards */
+.ents{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+@media (max-width:900px){.ents{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.ents{grid-template-columns:1fr}}
+.ec{border:1.5px solid;border-radius:6px;padding:12px 14px;min-width:0;color:#17202B}
+.ec.model{background:var(--model);border-color:var(--model-s)}
+.ec.data{background:var(--data);border-color:var(--data-s)}
+.ec.frozen{border-style:dashed}
+.ec h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.ec h3 small{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;padding:1px 6px;border-radius:3px;background:#17202B;color:#fff;white-space:nowrap}
+.ec.frozen h3 small{background:transparent;color:#17202B;border:1px solid #17202B}
+.ec dl{margin:0;font-size:13.5px;display:grid;grid-template-columns:auto 1fr;gap:2px 8px}
+.ec dt{color:#4C5866;font-weight:500}
+.ec dd{margin:0}
+.grouplabel{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--muted);margin:18px 0 -6px}
+
+/* swimlane */
+.lane{display:grid;grid-template-columns:140px repeat(5,1fr);gap:6px;min-width:760px;font-size:13px}
+.lane .hd{font-weight:600;padding:6px 8px;border-radius:4px;color:#17202B;text-align:center}
+.lane .hd.roll{background:var(--data)} .lane .hd.upd{background:var(--model)}
+.lane .rowhd{font-weight:600;padding:8px;display:flex;align-items:center;border-radius:4px;background:var(--card);border:1px solid var(--line)}
+.lane .cell{padding:8px;border-radius:4px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.35;min-height:52px}
+.lane .cell.fw{background:var(--data);border:1.5px solid var(--data-s);color:#17202B}
+.lane .cell.fb{background:var(--model);border:1.5px solid var(--model-s);color:#17202B}
+.lane .cell.gen{background:var(--human);border:1.5px solid var(--human-s);color:#17202B}
+.lane .cell.idle{color:var(--muted)}
+.lane .phase{grid-column:span 4}
+.lane .phase.upd{grid-column:span 1}
+
+.callouts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+@media (max-width:760px){.callouts{grid-template-columns:1fr}}
+.co{border-radius:6px;padding:12px 14px;border:1.5px solid;min-width:0;font-size:14px;color:#17202B}
+.co h3{margin:0 0 6px;font-size:15px}
+.co ul{margin:0;padding-left:18px}
+.co.pub{background:var(--human);border-color:var(--human-s)}
+.co.sys{background:var(--data);border-color:var(--data-s)}
+.co.inf{background:var(--model);border-color:var(--model-s)}
+.co.unk{background:var(--loss);border-color:var(--loss-s)}
+code{font-family:var(--mono);font-size:.92em}
+footer{margin-top:56px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<main>
+<header>
+  <p class="eyebrow">Track B · Alignment · B1 → B3 · 2026-10-16</p>
+  <h1>PPO 怎么和 next-token 预测配合</h1>
+  <p class="lead">以 InstructGPT 第 3 步为例，只看三样东西：桌上有哪些实体、数据怎么在它们之间流转、一轮里谁先动谁后动。</p>
+  <p class="thesis">PPO 没有换掉 next-token 预测。模型照样一次吐一个词；变的是"这个词该不该多吐"由谁来说、怎么传回去。</p>
+  <div class="legend">
+    <span><i class="sw-model"></i>模型（实线会更新，虚线冻结）</span>
+    <span><i class="sw-data"></i>数据 / 存下来的记录</span>
+    <span><i class="sw-loss"></i>打分与算出来的信号</span>
+    <span><i class="sw-human"></i>人类标注</span>
+  </div>
+</header>
+
+<!-- ============ 1 ============ -->
+<section id="s1">
+  <p class="eyebrow">01 · 定位</p>
+  <h2>PPO 只是三步流水线的第 3 步</h2>
+  <p>前两步都是"看着人给的答案学"。第 3 步换成"自己答、让 RM 打分、按分数学"，而第 3 步的三个主要角色都是前两步的产物。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 28, "rankSpacing": 30, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  PT[("预训练 GPT-3<br/>只会续写")]:::model
+  D1[("人写示范回答")]:::human
+  S1["第 1 步 SFT<br/>模仿人写的答案<br/>得到 SFT 模型"]:::model
+  D2[("人对多条回答排序")]:::human
+  S2["第 2 步 奖励模型 RM<br/>学会给一条回答打一个分"]:::model
+  S3["第 3 步 PPO<br/>自己生成 → RM 打分 → 按分数调整"]:::model
+  OUT[("InstructGPT")]:::model
+  PT --> S1
+  D1 --> S1
+  S1 -->|"复制一份当起点"| S2
+  D2 --> S2
+  S1 -->|"复制两份：<br/>一份当策略（会改）<br/>一份当参考（不改）"| S3
+  S2 -->|"复制两份：<br/>一份当打分器（不改）<br/>一份当价值模型（会改）"| S3
+  S3 --> OUT
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+  </pre></div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s2">
+  <p class="eyebrow">02 · 实体</p>
+  <h2>第 3 步的桌上：4 个模型、3 种数据、1 个快照</h2>
+  <p>四个模型是同一种 Transformer 主干，差别只在头上接的是"词表"还是"一个数"，以及参数动不动。</p>
+  <p class="grouplabel">模型</p>
+  <div class="ents">
+    <div class="ec model"><h3>策略 <small>会更新</small></h3>
+      <dl><dt>来自</dt><dd>SFT 模型</dd><dt>头</dt><dd>词表（next-token）</dd><dt>吃</dt><dd>prompt + 已写的前缀</dd><dt>吐</dt><dd>下一个词的分布</dd><dt>干什么</dt><dd>写回答；被 PPO 改</dd></dl></div>
+    <div class="ec model frozen"><h3>参考 <small>冻结</small></h3>
+      <dl><dt>来自</dt><dd>SFT 模型的副本</dd><dt>头</dt><dd>词表</dd><dt>吃</dt><dd>策略写完的整条回答</dd><dt>吐</dt><dd>它自己会给每个词多大概率</dd><dt>干什么</dt><dd>当"原来的样子"，防止策略跑远</dd></dl></div>
+    <div class="ec model frozen"><h3>奖励模型 <small>冻结</small></h3>
+      <dl><dt>来自</dt><dd>第 2 步训好</dd><dt>头</dt><dd>一个数（看末尾）</dd><dt>吃</dt><dd>prompt + 整条回答</dd><dt>吐</dt><dd>整条回答一个分</dd><dt>干什么</dt><dd>替人打分</dd></dl></div>
+    <div class="ec model"><h3>价值模型 <small>会更新</small></h3>
+      <dl><dt>来自</dt><dd>奖励模型的副本</dd><dt>头</dt><dd>一个数（每个位置）</dd><dt>吃</dt><dd>同一条回答</dd><dt>吐</dt><dd>"写到这儿，最后大概能得几分"</dd><dt>干什么</dt><dd>给每个词定"平时水平"</dd></dl></div>
+  </div>
+  <p class="grouplabel">数据与快照</p>
+  <div class="ents">
+    <div class="ec data"><h3>prompt 池 <small>输入</small></h3>
+      <dl><dt>是什么</dt><dd>只有问题，没有答案</dd><dt>谁用</dt><dd>每轮抽一批给策略</dd></dl></div>
+    <div class="ec data"><h3>回答 <small>自己生成</small></h3>
+      <dl><dt>是什么</dt><dd>策略一个词一个词采样出来的</dd><dt>谁用</dt><dd>参考、奖励、价值三个模型都读它</dd></dl></div>
+    <div class="ec data"><h3>经验缓冲区 <small>一轮的账本</small></h3>
+      <dl><dt>是什么</dt><dd>这一批回答的每个词各一行记录</dd><dt>谁用</dt><dd>更新阶段反复读；下一轮清空</dd></dl></div>
+    <div class="ec data frozen"><h3>旧策略快照 <small>不是模型</small></h3>
+      <dl><dt>是什么</dt><dd>生成时策略给每个词的概率，存成数</dd><dt>谁用</dt><dd>更新时拿来和新概率对比</dd></dl></div>
+  </div>
+  <p class="cap">另有一份预训练文本（PPO-ptx 用），它不进缓冲区，更新时单独抽一小批，让策略顺带做一次普通的 next-token 预测。</p>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="s3">
+  <p class="eyebrow">03 · 配合点</p>
+  <h2>同一个词表头，两种"该多吐还是少吐"的来源</h2>
+  <p>SFT 和 PPO 用的是策略同一个输出头。区别只在"目标词是谁给的"和"推多大力、往哪推由谁定"。</p>
+  <div class="two">
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  X[("SFT（第 1 步）<br/>人写的答案<br/>下一个词是人定的")]:::human
+  L["策略：词表头<br/>算出下一个词的分布"]:::model
+  W{{"规则：人写的那个词<br/>一律提高概率<br/>每个词用力相同"}}:::loss
+  G["更新策略"]:::model
+  X --> L --> W --> G
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  X[("PPO（第 3 步）<br/>自己采样的答案<br/>下一个词是策略自己选的")]:::data
+  L["策略：同一个词表头<br/>算出当时选的那个词现在的概率"]:::model
+  W{{"规则：按'比平时好多少'定方向和力度<br/>好 → 提高，差 → 压低<br/>已经改得够多的词 → 不再推"}}:::loss
+  G["更新策略"]:::model
+  X --> L --> W --> G
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+  </div>
+  <p class="cap">"比平时好多少"由奖励模型、参考模型、价值模型三方合出来，下一块讲它怎么流转。PPO-ptx 还把左边那条路按小比例混进来，所以 next-token 预测在第 3 步出现三次：吐词的方式、起点、顺带的练习。</p>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s4">
+  <p class="eyebrow">04 · 数据流转</p>
+  <h2>一轮：数据从 prompt 池流到缓冲区，再从缓冲区流回策略</h2>
+  <p>左半是 rollout，所有模型只读不改，产出一本账；右半是 update，只有策略和价值模型在改，账本反复读。两半严格交替。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 26, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  subgraph RO ["Rollout · 只读 · 产出账本"]
+    direction TB
+    P[("prompt 池：抽一批")]:::data
+    GEN["策略 写回答<br/>一个词一个词采样"]:::model
+    SNAP[("旧策略快照<br/>每个词当时的概率")]:::data
+    RESP[("回答")]:::data
+    REF["参考 读回答"]:::model
+    RM["奖励模型 读回答"]:::model
+    VAL["价值模型 读回答"]:::model
+    CALC{{"合成每个词的信号<br/>整条的分 + 与参考的偏离 + 平时水平<br/>→ 这个词比平时好多少"}}:::loss
+    BUF[("经验缓冲区<br/>每个词一行")]:::data
+    P --> GEN
+    GEN -->|"顺手记下"| SNAP
+    GEN --> RESP
+    RESP --> REF
+    RESP --> RM
+    RESP --> VAL
+    REF -->|"每个词<br/>参考概率"| CALC
+    RM -->|"整条<br/>一个分"| CALC
+    VAL -->|"每个词<br/>平时水平"| CALC
+    SNAP -->|"每个词<br/>旧概率"| CALC
+    CALC --> BUF
+  end
+  subgraph UP ["Update · 改参数 · 反复读账本"]
+    direction TB
+    MB[("从账本取一小批")]:::data
+    FW["策略 与 价值模型 重读这些词<br/>给出现在的概率、现在的估值"]:::model
+    CMP{{"对账：现在的概率 vs 旧概率<br/>现在的估值 vs 账本上的目标"}}:::loss
+    BW["更新 策略 与 价值模型"]:::model
+    MB --> FW --> CMP --> BW
+    BW -.->|"下一小批，几遍"| MB
+  end
+  BUF ==>|"账本写完"| MB
+  BW ==>|"几遍读完：账本作废<br/>策略已变，回去再写"| P
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  style RO fill:none,stroke:#3B6BB3,stroke-dasharray:6 4,color:#3B6BB3
+  style UP fill:none,stroke:#D98E04,stroke-dasharray:6 4,color:#D98E04
+  </pre></div>
+  <p class="cap">参考模型和奖励模型只在左半出现，一轮各读一遍回答，之后就不管了。右半只剩策略、价值模型和账本三方。</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s5">
+  <p class="eyebrow">05 · 一个词的一生</p>
+  <h2>一个 token 从被采样到被用来改参数，经手谁</h2>
+  <p>把上一张图按时间展开，只跟踪回答里的一个词。它先被五方各看一眼，形成一行账，然后在更新阶段被反复翻出来对账。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"sequence": {"mirrorActors": false, "actorMargin": 28, "messageMargin": 30, "noteMargin": 8}, "themeVariables": {"fontSize": "13px"}}}%%
+sequenceDiagram
+  participant S as 策略
+  participant K as 旧策略快照
+  participant F as 参考
+  participant M as 奖励模型
+  participant V as 价值模型
+  participant B as 账本（这个词的一行）
+  participant O as 优化器
+  rect rgb(238,243,250)
+  Note over S,B: Rollout：只读
+  S->>S: 看前缀，选出这个词
+  S->>K: 记下：当时给它的概率
+  S->>F: 整条回答写完，交出去
+  F->>B: 参考模型会给它多大概率
+  S->>M: 整条回答
+  M->>B: 整条一个分（只记在最后一个词）
+  S->>V: 整条回答
+  V->>B: 写到这个词时的"平时水平"
+  K->>B: 旧概率
+  B->>B: 合成：这个词比平时好多少（优势）、价值模型该学的目标
+  end
+  rect rgb(255,244,224)
+  Note over S,O: Update：同一行账被读几遍
+  loop 每一小批、每一遍
+    B->>S: 这个词、旧概率、优势
+    S->>O: 现在给它的概率 ÷ 旧概率
+    B->>V: 这个词、目标
+    V->>O: 现在的估值 vs 目标
+    O->>S: 按优势推概率（走过头的不推）
+    O->>V: 把估值往目标拉
+  end
+  end
+  Note over B: 几遍读完，整行作废
+  </pre></div>
+  <p class="cap">账本一行里固定不变的：选了哪个词、旧概率、参考概率、平时水平、优势、目标。每遍都变的只有两样：策略现在的概率、价值模型现在的估值。prompt 里的词不记账。</p>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s6">
+  <p class="eyebrow">06 · 血缘</p>
+  <h2>账本每一列是谁写的、给谁用的</h2>
+  <p>每一列都有唯一的生产者和唯一的消费者。看懂这张图就知道为什么少任何一个模型都不行。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 22, "rankSpacing": 30, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  S["策略（生成时）"]:::model
+  F["参考"]:::model
+  M["奖励模型"]:::model
+  V["价值模型（生成时）"]:::model
+  c1[("选了哪个词")]:::data
+  c2[("旧概率")]:::data
+  c3[("参考概率")]:::data
+  c4[("整条的分")]:::data
+  c5[("平时水平")]:::data
+  u1{{"重算这个词现在的概率<br/>需要知道当时选的是谁"}}:::loss
+  u2{{"新旧概率对比<br/>→ 这一轮走了多远"}}:::loss
+  u3{{"策略偏离参考多少<br/>→ 偏多了扣分"}}:::loss
+  u4{{"合成优势<br/>→ 这个词比平时好多少"}}:::loss
+  u5{{"价值模型的学习目标"}}:::loss
+  S --> c1
+  S --> c2
+  F --> c3
+  M --> c4
+  V --> c5
+  c1 --> u1
+  c2 --> u2
+  c2 --> u3
+  c3 --> u3
+  c4 --> u4
+  u3 -->|"扣分后的分"| u4
+  c5 --> u4
+  u4 --> u5
+  c5 --> u5
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="cap">整条的分只有一个，却要给每个词定权重：先扣掉偏离参考的部分，再减去价值模型给的"平时水平"，最后从末尾往前摊回去（GAE 做的事），前面的词也分到一份。</p>
+</section>
+
+<!-- ============ 6b ============ -->
+<section id="s6b">
+  <p class="eyebrow">06b · 追问 · 价值模型</p>
+  <h2>价值模型怎么进 loss：走两条路，但只有一条有梯度</h2>
+  <p>它每个位置吐一个数："写到这儿，这条回答最后大概得几分"。这个数一份当基线去算优势，进策略的 loss 当权重；另一份和账本上的目标对账，进它自己的 loss。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  V["价值模型<br/>每个位置一个估值：写到这儿预计的最终得分"]:::model
+  A{{"路一 · 当基线<br/>实际结果 − 估值 = 这个词比平时好多少（优势）"}}:::loss
+  PL["策略 loss<br/>优势只当权重，是个常数<br/>梯度不回流到价值模型"]:::model
+  T[("账本上的目标<br/>从这个位置往后的实际得分")]:::data
+  B{{"路二 · 自己对账<br/>估值 vs 目标，差多少罚多少"}}:::loss
+  VL["价值 loss<br/>只更新价值模型<br/>各位置等权求平均"]:::model
+  V -->|"rollout 时的估值<br/>冻结成数"| A --> PL
+  V -->|"update 时重算的估值"| B
+  T --> B --> VL
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="cap">InstructGPT 的价值模型是单独一份（从奖励模型复制），所以两个 loss 各改各的参数。PPO 原论文里策略与价值共用主干时，两个 loss 加权相加一起反传，主干同时被两边拉。</p>
+
+  <h2 style="margin-top:34px">每个位置的目标是什么：不是"衰减拟合最终分"</h2>
+  <p>每个位置的目标都是"从这儿往后实际拿到的分"。整条只有末尾一个分，中间只有小额的偏离罚，所以各位置的目标几乎是同一个数。变的是估值：前缀越长，价值模型越有把握。</p>
+  <div class="fig">
+    <svg viewBox="0 0 700 300" width="100%" role="img" aria-label="各位置的目标与估值">
+      <text x="350" y="22" text-anchor="middle" font-size="14" font-weight="600" fill="var(--fg)">示意：高度无刻度，只看形状</text>
+      <!-- baseline -->
+      <line x1="60" y1="230" x2="660" y2="230" stroke="var(--muted)"/>
+      <!-- 4 positions at x = 120, 260, 400, 540; width 90 -->
+      <!-- target bars (light, nearly equal) -->
+      <rect x="85"  y="80" width="90" height="150" fill="var(--data)" stroke="var(--data-s)" stroke-width="1.5"/>
+      <rect x="225" y="82" width="90" height="148" fill="var(--data)" stroke="var(--data-s)" stroke-width="1.5"/>
+      <rect x="365" y="82" width="90" height="148" fill="var(--data)" stroke="var(--data-s)" stroke-width="1.5"/>
+      <rect x="505" y="84" width="90" height="146" fill="var(--data)" stroke="var(--data-s)" stroke-width="1.5"/>
+      <!-- value estimates (amber, rising) -->
+      <rect x="105" y="160" width="50" height="70"  fill="var(--model)" stroke="var(--model-s)" stroke-width="2"/>
+      <rect x="245" y="140" width="50" height="90"  fill="var(--model)" stroke="var(--model-s)" stroke-width="2"/>
+      <rect x="385" y="115" width="50" height="115" fill="var(--model)" stroke="var(--model-s)" stroke-width="2"/>
+      <rect x="525" y="96"  width="50" height="134" fill="var(--model)" stroke="var(--model-s)" stroke-width="2"/>
+      <!-- gap markers (advantage raw material) -->
+      <g stroke="#C0392B" stroke-width="2">
+        <line x1="130" y1="80" x2="130" y2="160"/><line x1="270" y1="82" x2="270" y2="140"/><line x1="410" y1="82" x2="410" y2="115"/><line x1="550" y1="84" x2="550" y2="96"/>
+      </g>
+      <g fill="#C0392B" font-size="11.5" text-anchor="middle">
+        <text x="130" y="72">差距大</text><text x="270" y="74">·</text><text x="410" y="74">·</text><text x="550" y="76">差距小</text>
+      </g>
+      <!-- x labels -->
+      <g font-size="13" fill="var(--fg)" text-anchor="middle">
+        <text x="130" y="252">第 1 个词</text><text x="270" y="252">第 2 个词</text><text x="410" y="252">…</text><text x="550" y="252">最后一个词</text>
+      </g>
+      <g font-size="12" fill="var(--muted)" text-anchor="middle">
+        <text x="130" y="270">只看到开头</text><text x="270" y="270">多看了一点</text><text x="410" y="270">越来越有把握</text><text x="550" y="270">几乎等于最终分</text>
+      </g>
+      <!-- legend -->
+      <rect x="60" y="286" width="14" height="10" fill="var(--data)" stroke="var(--data-s)"/><text x="80" y="295" font-size="12" fill="var(--muted)">目标：从这儿往后实际拿到的分（各位置几乎相同）</text>
+      <rect x="400" y="286" width="14" height="10" fill="var(--model)" stroke="var(--model-s)"/><text x="420" y="295" font-size="12" fill="var(--muted)">估值：价值模型写到这儿的预测</text>
+    </svg>
+  </div>
+  <p class="cap">红线的差距就是优势的原料：开头时价值模型还猜不准，所以前面的词优势的绝对值往往更大；这是"估值不准"带来的，不是给前面的词加了权重。</p>
+
+  <h2 style="margin-top:34px">带 γ 看：每个位置的目标到底是什么</h2>
+  <p>价值模型在位置 t 要拟合的目标，是"从 t 往后每一步奖励的加权和"，权重是 γ 的距离次方。RLHF 的奖励几乎全落在最后一个词上，所以 γ 决定了最终分传到前面时剩多少。拖滑块看。</p>
+  <div class="fig" id="gammaFig">
+    <div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px;margin-bottom:8px">
+      <label for="gammaSlider" style="font-weight:600">γ = <span id="gammaVal" style="font-family:var(--mono)">1.00</span></label>
+      <input type="range" id="gammaSlider" min="0.50" max="1.00" step="0.01" value="1.00" style="flex:1;min-width:160px;max-width:360px">
+      <span style="display:inline-flex;gap:6px">
+        <button type="button" class="gbtn" data-g="1.00">γ = 1（RLHF）</button>
+        <button type="button" class="gbtn" data-g="0.90">0.9</button>
+        <button type="button" class="gbtn" data-g="0.70">0.7</button>
+      </span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:14px;margin-bottom:8px">
+      <label for="rmSlider" style="font-weight:600">整条的分 = <span id="rmVal" style="font-family:var(--mono)">+0.6</span></label>
+      <input type="range" id="rmSlider" min="-2" max="2" step="0.1" value="0.6" style="flex:1;min-width:160px;max-width:360px">
+      <span style="display:inline-flex;gap:6px">
+        <button type="button" class="rbtn" data-r="0.6">+0.6</button>
+        <button type="button" class="rbtn" data-r="-0.8">−0.8</button>
+        <button type="button" class="rbtn" data-r="0">0</button>
+      </span>
+    </div>
+    <style>
+      .gbtn,.rbtn{font:inherit;font-size:13px;padding:3px 10px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+      .gbtn:focus-visible,.rbtn:focus-visible{outline:2px solid var(--accent)}
+      #gammaSlider{accent-color:#D98E04} #rmSlider{accent-color:#C0392B}
+    </style>
+    <svg id="gammaSvg" viewBox="0 0 720 478" width="100%" role="img" aria-label="从对数比到每步奖励再到各位置目标的四行账">
+      <text x="360" y="18" text-anchor="middle" font-size="13.5" fill="var(--fg)">四行账：对数比 → 偏离罚 → 加整条的分 → 每步奖励 r_t；再从后往前递推 G_t = r_t + γ·G_t+1</text>
+      <g id="leftLabels" font-size="11.5" fill="var(--muted)">
+        <text x="16" y="52">对数比</text><text x="16" y="66">log(策略概率 ÷ 参考概率)</text>
+        <text x="16" y="88">偏离罚 = −β × 对数比</text><text x="16" y="102">β = 0.05（示意）</text>
+        <text x="16" y="128">整条的分（只在末尾）</text>
+        <text x="16" y="160" font-weight="700" fill="var(--fg)">每步奖励 r_t</text><text x="16" y="174">= 偏离罚 + 整条的分</text>
+        <text x="16" y="296">位置目标 G_t</text><text x="16" y="310">保留两位小数</text>
+      </g>
+      <g id="rowLog"></g><g id="rowPen"></g><g id="rowRM"></g><g id="rowR"></g>
+      <g id="axisRow"></g><g id="barRow"></g><g id="labelRow"></g>
+      <text id="gammaNote" x="360" y="470" text-anchor="middle" font-size="12.5" fill="var(--fg)"></text>
+    </svg>
+    <div class="wide" style="margin-top:10px">
+      <table id="recTable" style="font-size:13.5px">
+        <thead><tr><th>位置</th><th class="sym">r_t</th><th>G_t = r_t + γ · G_t+1</th><th class="sym">G_t</th><th>整条分传到这里的份额 γ^距离</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <script>
+    (function(){
+      var T = 6, beta = 0.05;
+      var logr = [1.0, -0.4, 0.2, -0.6, 0.8, 0.4];          // 示意：策略 vs 参考 的对数概率比，有正有负
+      function r2(v){ return Math.round(v * 100) / 100; }
+      function fmt(v){ return (v > 0 ? '+' : (v < 0 ? '−' : '')) + Math.abs(v).toFixed(2); }
+      function fmt1(v){ return (v > 0 ? '+' : (v < 0 ? '−' : '')) + Math.abs(v).toFixed(1); }
+      var x0 = 180, gap = 90, w = 62, yZ = 300, hmax = 88;
+      var rows = {log: document.getElementById('rowLog'), pen: document.getElementById('rowPen'), rm: document.getElementById('rowRM'), r: document.getElementById('rowR')};
+      var barRow = document.getElementById('barRow'), labelRow = document.getElementById('labelRow'), axisRow = document.getElementById('axisRow');
+      var note = document.getElementById('gammaNote'), tbody = document.querySelector('#recTable tbody');
+      var gS = document.getElementById('gammaSlider'), gV = document.getElementById('gammaVal');
+      var rS = document.getElementById('rmSlider'), rV = document.getElementById('rmVal');
+      var NS = 'http://www.w3.org/2000/svg';
+      function el(n, a, txt){ var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; }
+      function chip(gr, i, y, text, kind){
+        var fills = {neg: ['#EEF3FA', '#3B6BB3'], pos: ['#EAF7EE', '#2E8B57'], rm: ['#FDECEC', '#C0392B'], zero: ['none', 'var(--line)'], bold: ['#FFF4E0', '#D98E04']};
+        var f = fills[kind];
+        gr.appendChild(el('rect', {x: x0 + i * gap, y: y - 19, width: w, height: 26, rx: 4, fill: f[0], stroke: f[1], 'stroke-width': kind === 'bold' || kind === 'rm' ? 2 : 1.2}));
+        gr.appendChild(el('text', {x: x0 + i * gap + w / 2, y: y, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': kind === 'bold' ? 700 : 400, fill: kind === 'zero' ? 'var(--muted)' : '#111'}, text));
+      }
+      function render(){
+        var g = parseFloat(gS.value), rRM = r2(parseFloat(rS.value));
+        gV.textContent = g.toFixed(2); rV.textContent = fmt1(rRM);
+        for (var k in rows) rows[k].textContent = '';
+        barRow.textContent = ''; labelRow.textContent = ''; axisRow.textContent = ''; tbody.textContent = '';
+        var pen = [], r = [], G = [], i, maxAbs = 0.5;
+        for (i = 0; i < T; i++) { pen.push(r2(-beta * logr[i])); r.push(r2(pen[i] + (i === T - 1 ? rRM : 0))); }
+        for (i = T - 1; i >= 0; i--) { G[i] = (i === T - 1) ? r[i] : r2(r[i] + g * G[i + 1]); if (Math.abs(G[i]) > maxAbs) maxAbs = Math.abs(G[i]); }
+        var scale = hmax / maxAbs;
+        axisRow.appendChild(el('line', {x1: x0 - 10, y1: yZ, x2: 706, y2: yZ, stroke: 'var(--muted)'}));
+        axisRow.appendChild(el('text', {x: x0 - 14, y: yZ + 4, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--muted)'}, '0'));
+        for (i = 0; i < T; i++) {
+          var cx = x0 + i * gap + w / 2, last = (i === T - 1);
+          chip(rows.log, i, 60, fmt(logr[i]), logr[i] > 0 ? 'pos' : 'neg');
+          chip(rows.pen, i, 96, fmt(pen[i]), pen[i] > 0 ? 'pos' : 'neg');
+          chip(rows.rm, i, 132, last ? fmt(rRM) : '—', last ? 'rm' : 'zero');
+          chip(rows.r, i, 168, fmt(r[i]), 'bold');
+          var h = Math.max(1.5, Math.abs(G[i]) * scale), up = G[i] >= 0;
+          barRow.appendChild(el('rect', {x: x0 + i * gap, y: up ? yZ - h : yZ, width: w, height: h, fill: up ? '#EEF3FA' : '#FDECEC', stroke: up ? '#3B6BB3' : '#C0392B', 'stroke-width': 1.5}));
+          barRow.appendChild(el('text', {x: cx, y: up ? yZ - h - 6 : yZ + h + 14, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600, fill: 'var(--fg)'}, fmt(G[i])));
+          labelRow.appendChild(el('text', {x: cx, y: 418, 'text-anchor': 'middle', 'font-size': 12.5, fill: 'var(--fg)'}, last ? '最后一个词' : '第 ' + (i + 1) + ' 个词'));
+          labelRow.appendChild(el('text', {x: cx, y: 433, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--muted)'}, 't = ' + (i + 1) + '，距末尾 ' + (T - 1 - i) + ' 步'));
+        }
+        // 箭头：从 r_t 行指向柱子，提示递推方向
+        for (i = T - 1; i >= 0; i--) {
+          var tr = document.createElement('tr');
+          var formula = (i === T - 1) ? 'G_6 = r_6 = ' + fmt(r[i]) + '（最后一个词，后面没有了）'
+            : 'G_' + (i + 1) + ' = ' + fmt(r[i]) + ' + ' + g.toFixed(2) + ' × ' + fmt(G[i + 1]) + ' = ' + fmt(G[i]);
+          var share = Math.pow(g, T - 1 - i);
+          tr.innerHTML = '<td>' + (i === T - 1 ? '最后一个词' : '第 ' + (i + 1) + ' 个词') + '</td><td class="num">' + fmt(r[i]) + '</td><td class="sym">' + formula + '</td><td class="num"><b>' + fmt(G[i]) + '</b></td><td class="num">' + g.toFixed(2) + '^' + (T - 1 - i) + ' = ' + Math.round(share * 100) + '%</td>';
+          tbody.appendChild(tr);
+        }
+        var head = (rRM < 0) ? '整条的分是负的：各位置目标也跟着为负，但这不等于"惩罚这条回答"，优势看的是它比平时水平高还是低。' : (rRM === 0 ? '整条的分是 0（归一化后"和示范一样好"）：各位置目标只剩偏离罚的累计。' : '');
+        var tail;
+        if (g >= 0.995) tail = 'γ = 1：整条的分一分不打折地传到每个位置，各位置目标只差几笔偏离罚。这是 RLHF 的设定。';
+        else if (g >= 0.85) tail = 'γ = ' + g.toFixed(2) + '：每往前一步打一次折，前面的词目标变小。这是"衰减拟合最终分"的图景，RLHF 不用。';
+        else tail = 'γ = ' + g.toFixed(2) + '：折得很狠，前面的词几乎看不到整条的分。';
+        note.textContent = head ? head + ' ' + tail : tail;
+      }
+      gS.addEventListener('input', render); rS.addEventListener('input', render);
+      var bs = document.querySelectorAll('.gbtn'); for (var b = 0; b < bs.length; b++) bs[b].addEventListener('click', function(){ gS.value = this.getAttribute('data-g'); render(); });
+      var rs = document.querySelectorAll('.rbtn'); for (var c = 0; c < rs.length; c++) rs[c].addEventListener('click', function(){ rS.value = this.getAttribute('data-r'); render(); });
+      render();
+    })();
+    </script>
+  </div>
+  <p class="cap">数怎么对上：第一行对数比是示意值（策略比参考更偏爱这个词为正）；第二行乘 −β 得偏离罚，β 取 0.05 便于心算；第三行只有最后一个词有整条的分；第四行逐格相加就是 r_t。下面的表从最后一个词往前递推，每一行用上一行的 G_t+1，保留两位小数，拖滑块时表和柱子一起变。</p>
+  <h2 style="margin-top:34px">γ 的物理意义：远处的分，现在这一步认领多少</h2>
+  <p>每一步面前都有两类信息：这一步立刻到手的奖励，和这一步之后所有奖励的总和。γ 是后者的认领比例，隔 k 步就乘 k 次。γ 越小越只看眼前，γ = 1 眼前和未来一视同仁。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 26, "rankSpacing": 30, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  T["站在第 t 个词上往后看"]:::data
+  NOW[("当前：这一步立刻到手的奖励<br/>RLHF 里 = 这个词的小额偏离罚")]:::loss
+  FUT[("未来：之后所有奖励的总和<br/>RLHF 里 ≈ 末尾整条的分（再扣后面的偏离罚）")]:::loss
+  G{{"γ：未来那份按距离打折<br/>隔 1 步乘一次，隔 k 步乘 k 次"}}:::model
+  OUT["这一步的目标 G_t<br/>= 当前 + γ × 未来"]:::data
+  T --> NOW --> OUT
+  T --> FUT --> G --> OUT
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <div class="fig wide" style="margin-top:12px">
+    <table>
+      <thead><tr><th style="width:18%">经典 RL 里为什么 γ &lt; 1</th><th style="width:40%">含义</th><th>放到一条回答的 RLHF 上</th></tr></thead>
+      <tbody>
+        <tr><td>时间偏好</td><td>早到的奖励比晚到的值钱，像利率</td><td>不成立。整条的分是给整条回答的，第一个词和最后一个词责任一样</td></tr>
+        <tr><td>无限长任务要收敛</td><td>γ 等价于"每步有 1 − γ 的概率结束"，有效视野约 1 ÷ (1 − γ) 步</td><td>不需要。回答有限长，到结束符必停</td></tr>
+        <tr><td>降方差</td><td>越远的奖励越难归因给现在，打折少吃噪声，代价是短视</td><td>代价太大。开头的词会几乎看不到整条的分，只剩偏离罚可学，而开头决定回答走向</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cap">所以 InstructGPT 取 γ = 1：整条的分一分不打折地算到每个词头上。上面四行账里"各位置目标几乎相同"就是这个选择的直接结果。</p>
+  <div class="two">
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 26, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A["γ 管「目标是什么」"]:::data
+  B{{"未来的奖励算多少进目标<br/>γ = 1：全算<br/>γ &lt; 1：越远算越少"}}:::loss
+  C["决定：远处的分算不算数"]:::data
+  A --> B --> C
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 26, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A["λ 管「怎么估这个目标」"]:::data
+  B{{"信谁报的未来<br/>λ = 1：全信实际跑出来的（无偏、噪声大）<br/>λ = 0：全信价值模型的估值（有偏、噪声小）"}}:::loss
+  C["决定：远处的分信谁报的"]:::data
+  A --> B --> C
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+  </div>
+  <p class="cap">InstructGPT 的组合是 γ = 1、λ = 0.95（附录 C.4，凭记忆）：目标上不打折，估计上稍微借一点价值模型来降噪。</p>
+
+  <h2 style="margin-top:34px">"整条的分"典型长什么样：没有固定量纲，正负都有</h2>
+  <p>奖励模型是拿"两条回答哪条更好"训出来的，loss 只看两条分数的差。所以它吐出的原始分整体平移多少都一样，绝对值没有意义，单位是"偏好的对数几率"。</p>
+  <div class="two">
+    <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  M["奖励模型的标量头"]:::model
+  RAW[("原始分：任意实数<br/>可能整体偏在 −3 附近，也可能偏在 +5 附近<br/>只有差值有意义")]:::data
+  NORM{{"归一化：加一个常数<br/>让人写的示范回答平均得 0<br/>（InstructGPT 的做法）"}}:::loss
+  OUT[("进入最后一个词的 r_T<br/>比示范好 → 正；比示范差 → 负")]:::data
+  ADV{{"优势 = 从这儿往后的实际得分 − 平时水平<br/>负分也可能是「比平时好」<br/>分数的正负不等于奖惩"}}:::loss
+  M --> RAW --> NORM --> OUT --> ADV
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+    </pre></div>
+    <div class="fig" style="display:flex;flex-direction:column;justify-content:center">
+      <table style="font-size:14px">
+        <thead><tr><th>两条回答的分差</th><th>奖励模型认为前者更好的概率</th></tr></thead>
+        <tbody>
+          <tr><td class="num" style="text-align:left">0</td><td class="num" style="text-align:left">50%</td></tr>
+          <tr><td class="num" style="text-align:left">1</td><td class="num" style="text-align:left">约 73%</td></tr>
+          <tr><td class="num" style="text-align:left">2</td><td class="num" style="text-align:left">约 88%</td></tr>
+          <tr><td class="num" style="text-align:left">3</td><td class="num" style="text-align:left">约 95%</td></tr>
+        </tbody>
+      </table>
+      <p class="cap">这就是分数的"单位"：差 1 分相当于七成把握。所以滑块里默认的 +0.6 意思是"比示范好 0.6 分"，约 65% 的把握胜过示范；−0.8 是"比示范差一点"。这些都是常见范围内的值，几十、几百的分不会出现。</p>
+    </div>
+  </div>
+  <p class="cap">归一化之后，一批回答的分大致围着 0 散开，正负都有。和偏离罚的尺度对比：β 很小，但一条回答几百个词的偏离罚加起来能和分差同一量级，β 就是按这个平衡来选的。</p>
+
+  <h2 style="margin-top:34px">上图里的"每步奖励 r"是怎么来的</h2>
+  <p>奖励模型只给整条回答一个分，不给每个词打分。但 PPO 和 GAE 要的是"每走一步得多少"。所以每个词的奖励是拼出来的：每个词都有一笔小额"偏离罚"，最后一个词再加上整条的分。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  S["策略（生成时）<br/>这个词它给了多大概率"]:::model
+  F["参考<br/>同一个词它会给多大概率"]:::model
+  D{{"两者相除取对数<br/>策略比参考更偏爱这个词 → 正<br/>更不偏爱 → 负"}}:::loss
+  K{{"偏离罚 = −β × 上面那个数<br/>β 很小，每个词都有一笔"}}:::loss
+  M["奖励模型<br/>读整条回答"]:::model
+  R[("整条一个分<br/>只记在最后一个词")]:::data
+  SUM{{"每步奖励 r_t<br/>中间的词：只有偏离罚<br/>最后一个词：偏离罚 + 整条的分"}}:::loss
+  OUT[("进 GAE：算每个位置的目标 G_t 与优势")]:::data
+  S --> D
+  F --> D
+  D --> K --> SUM
+  M --> R --> SUM
+  SUM --> OUT
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="cap">滑块图"每步奖励"那一行就是这笔偏离罚（示意值），最后一个词再加整条的分（默认 +0.6，可拖动）。把所有词的偏离罚加起来，正好等于 InstructGPT 目标函数里那一项"整条回答相对 SFT 的 KL 罚"，所以按词摊开不是近似，是把一个和拆成了逐项。奖励模型逐步打分的做法叫过程奖励模型（PRM），那是 Track C 的内容，InstructGPT 没有用。</p>
+
+  <h2 style="margin-top:34px">为什么偏离罚有正有负，而合计偏负</h2>
+  <p>每个词的偏离罚只看一件事：对当时采样到的这个词，策略给的概率比参考高还是低。高就罚，低就奖。一条回答里两种词都有，所以逐词看正负混杂。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 28, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  T0["训练刚开始<br/>策略 = 参考的副本"]:::data
+  Z{{"每个词：策略概率 = 参考概率<br/>偏离罚全是 0"}}:::loss
+  T1["训练几轮后<br/>策略已经被奖励模型推着改了"]:::model
+  P{{"策略比参考更爱的词<br/>（学来的新习惯）<br/>→ 罚，为负"}}:::loss
+  N{{"策略比参考更不爱、但这次还是采到的词<br/>→ 奖，为正"}}:::loss
+  S["一条回答里两种词都有<br/>逐词看：有正有负"]:::data
+  E["合计看：偏负<br/>词是按策略自己的概率采的，更爱的词出现得更多<br/>加总后罚多奖少，这个总和就是 KL，恒 ≥ 0"]:::data
+  T0 --> Z --> T1
+  T1 --> P
+  T1 --> N
+  P --> S
+  N --> S
+  S --> E
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="cap">滑块图里的 6 个值（−0.05、+0.02、−0.01、+0.03、−0.04、−0.02）就是这个样子：三负两正加一个末尾的负，合计 −0.07。逐词的正负是单样本估计的噪声，起约束作用的是合计。有些开源实现换一种 KL 估计量（常叫 k3），逐词永远非负、罚永远不为正，那是实现选择，InstructGPT 论文没写用哪种。</p>
+
+  <p class="cap">三句话对照你的说法。"每个 token 算一个分数"：对，价值模型每个位置吐一个估值，去拟合这个位置的目标 G_t。"降权衰减拟合最终分"：那是 γ &lt; 1 的图景；RLHF 取 γ = 1，最终分传到每个位置都是整份，没有衰减，各位置目标几乎相同。"越靠前权重越高"：γ &lt; 1 时恰好相反，越靠前分到的越少；γ = 1 时谁也不多不少。λ 不在这张图里，它管的是训练时"信这个 G_t 多一点，还是信价值模型自己的下一步估值多一点"。</p>
+
+  <h2 style="margin-top:34px">衰减的方向：末尾的惊喜往前传时越传越弱</h2>
+  <p>"越靠前权重越高"反了。价值 loss 里各位置等权。优势里确实有一个衰减，但衰减的是末尾那个分带来的"惊喜"往前传的份额：离末尾越远，分到的越少，更多靠价值模型自己的估值顶上。</p>
+  <div class="fig">
+    <svg viewBox="0 0 700 230" width="100%" role="img" aria-label="末尾信号向前衰减">
+      <!-- token boxes -->
+      <g font-size="13" text-anchor="middle">
+        <rect x="40"  y="70" width="100" height="44" fill="var(--data)" stroke="var(--data-s)" stroke-width="1.5"/><text x="90"  y="97" fill="#111">第 1 个词</text>
+        <rect x="180" y="70" width="100" height="44" fill="var(--data)" stroke="var(--data-s)" stroke-width="1.5"/><text x="230" y="97" fill="#111">第 2 个词</text>
+        <rect x="320" y="70" width="100" height="44" fill="var(--data)" stroke="var(--data-s)" stroke-width="1.5"/><text x="370" y="97" fill="#111">…</text>
+        <rect x="460" y="70" width="100" height="44" fill="var(--data)" stroke="var(--data-s)" stroke-width="1.5"/><text x="510" y="97" fill="#111">倒数第 2</text>
+        <rect x="600" y="62" width="80" height="60" fill="var(--loss)" stroke="var(--loss-s)" stroke-width="2"/><text x="640" y="88" fill="#111">最后一个词</text><text x="640" y="106" fill="#111" font-size="11.5">整条的分落在这</text>
+      </g>
+      <!-- backward arrows with fading -->
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#C0392B"/></marker></defs>
+      <g stroke="#C0392B" fill="none" marker-end="url(#arr)">
+        <path d="M600,135 C560,170 540,170 562,122" stroke-width="5" opacity="1"/>
+        <path d="M600,140 C480,200 420,200 422,122" stroke-width="3.5" opacity=".7"/>
+        <path d="M600,145 C380,225 300,225 282,122" stroke-width="2.5" opacity=".45"/>
+        <path d="M600,150 C260,245 160,245 142,122" stroke-width="1.5" opacity=".25"/>
+      </g>
+      <text x="350" y="40" text-anchor="middle" font-size="13" fill="var(--fg)">末尾的惊喜（实际分 − 末尾估值）按 λ 一格一格往前传，越远越弱</text>
+      <text x="90"  y="140" text-anchor="middle" font-size="11.5" fill="var(--muted)">分到的末尾信号最少</text>
+      <text x="90"  y="156" text-anchor="middle" font-size="11.5" fill="var(--muted)">主要靠自己的估值</text>
+      <text x="350" y="215" text-anchor="middle" font-size="12" fill="var(--muted)">λ 调的是"信实际结果多一点，还是信价值模型多一点"，不是按位置给权重。价值 loss：所有位置一个平均。</text>
+    </svg>
+  </div>
+  <p class="cap">三问三答。价值模型进 loss 吗：进两条路，自己那条有梯度，当基线那条没有。每个 token 一个分、衰减拟合最终分吗：每个位置一个估值，目标是"从这儿往后实际拿到的分"，各位置几乎同一个目标，没有按位置衰减。越靠前权重越高吗：不是，各位置等权；末尾信号往前传是衰减的，前面的词分到的反而更少。</p>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="s7">
+  <p class="eyebrow">07 · 为什么要对比新旧概率</p>
+  <h2>账是旧策略写的，读账的已经是新策略</h2>
+  <p>账本只写一次，却被读好几遍。第二遍起，写账的策略和读账的策略已经不是同一个，新旧概率的比值就是"这个词在这一轮被改了多少"的仪表。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 26, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A[("账本：旧策略写的<br/>每个词附旧概率")]:::data
+  B1["第 1 遍读账<br/>策略还没变，新旧概率相同<br/>按优势正常推"]:::model
+  B2["第 2、3 遍读账<br/>策略已经改过，新旧概率出现差距"]:::model
+  C{{"对每个词看仪表：新概率 ÷ 旧概率"}}:::loss
+  D1["差距还小<br/>→ 继续按优势推"]:::data
+  D2["已朝有利方向走过头<br/>→ 这个词这遍不推（clip）"]:::loss
+  D3["朝不利方向走了<br/>→ 照常拉回"]:::data
+  E["几遍读完<br/>把现在的策略存成新快照，账本作废，重新生成"]:::model
+  A --> B1 --> B2 --> C
+  C --> D1
+  C --> D2
+  C --> D3
+  D1 --> E
+  D2 --> E
+  D3 --> E
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="cap">这就是重要性采样在这里的全部作用：数据是旧分布采的，拿来更新新分布，要用比值校正；比值离 1 太远校正本身不可靠，所以拦住。两个"距离"别混：这里管的是本轮新旧策略的距离，参考模型管的是整个训练里离 SFT 的距离。</p>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="s8">
+  <p class="eyebrow">08 · 谁动几次</p>
+  <h2>一轮里：四个模型各读一遍，两个模型改好几遍</h2>
+  <p>生成是串行的，一个词一个词来，通常占一轮大部分时间；更新是对整条序列并行算，次数多但每次快。</p>
+  <div class="fig wide">
+    <div class="lane">
+      <div></div>
+      <div class="hd roll phase">Rollout（只读，一遍）</div>
+      <div class="hd upd phase upd">Update（每一小批、每一遍）</div>
+
+      <div class="rowhd">策略</div>
+      <div class="cell gen">逐词生成回答<br/>顺手记旧概率</div>
+      <div class="cell idle">—</div>
+      <div class="cell idle">—</div>
+      <div class="cell idle">—</div>
+      <div class="cell fb">重读 + 改参数</div>
+
+      <div class="rowhd">参考</div>
+      <div class="cell idle">—</div>
+      <div class="cell fw">读一遍回答</div>
+      <div class="cell idle">—</div>
+      <div class="cell idle">—</div>
+      <div class="cell idle">不参与</div>
+
+      <div class="rowhd">奖励模型</div>
+      <div class="cell idle">—</div>
+      <div class="cell idle">—</div>
+      <div class="cell fw">读一遍回答<br/>给一个分</div>
+      <div class="cell idle">—</div>
+      <div class="cell idle">不参与</div>
+
+      <div class="rowhd">价值模型</div>
+      <div class="cell idle">—</div>
+      <div class="cell idle">—</div>
+      <div class="cell idle">—</div>
+      <div class="cell fw">读一遍回答<br/>每个词一个估值</div>
+      <div class="cell fb">重读 + 改参数</div>
+    </div>
+  </div>
+  <p class="cap">和预训练对比：预训练每条文本只读一遍就扔；这里每条自己写的回答被读好几遍，所以才需要上一块的仪表。InstructGPT 公开了批大小与小批大小（附录 C.4），每轮读几遍没有明说。</p>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="s9">
+  <p class="eyebrow">09 · 压缩</p>
+  <h2>整轮压成六个节点</h2>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 24, "padding": 10}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  A["① 写<br/>策略逐词生成，记下旧概率"]:::model
+  B["② 看<br/>参考、奖励、价值三个模型各读一遍"]:::model
+  C{{"③ 摊<br/>整条一个分 → 每个词一份"}}:::loss
+  D{{"④ 比<br/>减去平时水平 → 每个词比平时好多少"}}:::loss
+  E["⑤ 改<br/>反复读账本：对比新旧概率，按优势推，走过头不推"]:::model
+  F["⑥ 换<br/>存新快照，账本作废，回到 ①"]:::data
+  A -->|"回答 + 旧概率"| B -->|"分、参考概率、平时水平"| C -->|"每个词的分"| D -->|"每个词的优势"| E -->|"策略已变"| F
+  F -.-> A
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="s10">
+  <p class="eyebrow">10 · 公开边界</p>
+  <h2>哪些是论文写的，哪些是开源实现的常规做法</h2>
+  <div class="callouts">
+    <div class="co pub"><h3>Public algorithm</h3><ul>
+      <li>账本多读几遍、新旧概率对比与拦截、用"平时水平"摊分：PPO 论文与 GAE 论文</li>
+      <li>三步流水线、参考模型扣分、PPO-ptx：InstructGPT 论文 §3.5</li></ul></div>
+    <div class="co sys"><h3>Public system behavior</h3><ul>
+      <li>价值模型从奖励模型复制、批与小批的大小：InstructGPT 附录 C.4（本页凭记忆转述，课上开附录核对）</li></ul></div>
+    <div class="co inf"><h3>Inference</h3><ul>
+      <li>账本具体记哪几列，是开源 RLHF 实现（trlx、TRL、OpenRLHF）的通行做法，论文没有逐项列出</li>
+      <li>策略与价值模型是否共用主干：论文未明说，本页按两份画</li></ul></div>
+    <div class="co unk"><h3>Unknown</h3><ul>
+      <li>每轮账本读几遍</li>
+      <li>生成与更新怎么并行、显存怎么摆、是否用单独的推理引擎做生成</li></ul></div>
+  </div>
+</section>
+
+<footer>关联卡：B1-ppo-human-preferences-2017 §11.9（公式与数值例子在卡里）；InstructGPT 细节在 B3 展开。配色与仓库 knowledge/README.md 的 classDef 一致。</footer>
+</main>
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+</body></html>

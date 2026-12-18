@@ -1,0 +1,160 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>字节级 BPE 分词器</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#F2F4F7; --panel:#FFFFFF; --ink:#1B2130; --mute:#5F6878; --line:#D6DBE3; --soft:#E6EAF0;
+  --a:#2B8A7E; --b:#E39B2F; --c:#5B6CD6; --d:#C8566B; --g:#8A93A3;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --bg:#12161E; --panel:#1B212C; --ink:#E7EAF0; --mute:#9AA3B2; --line:#2E3645; --soft:#252C39;
+  --a:#46B3A5; --b:#F0B04E; --c:#8292F0; --d:#E07A8C; --g:#6B7485;}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --bg:#12161E; --panel:#1B212C; --ink:#E7EAF0; --mute:#9AA3B2; --line:#2E3645; --soft:#252C39;
+  --a:#46B3A5; --b:#F0B04E; --c:#8292F0; --d:#E07A8C; --g:#6B7485;}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","PingFang SC",system-ui,sans-serif;font-size:16px;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:32px 64px;display:grid;gap:28px}
+h1{font-size:clamp(28px,6vw,44px);font-weight:900;margin:0;line-height:1.2;text-wrap:balance}
+h2{font-size:22px;margin:0 0 4px;font-weight:900;text-wrap:balance}
+.tag{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+.lead{color:var(--mute);margin:6px 0 0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;overflow-x:auto}
+.say{margin:0 0 16px;color:var(--mute);max-width:60ch}
+.say b{color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+code{font-family:var(--mono);background:var(--soft);padding:1px 6px;border-radius:4px;font-size:.92em}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tk{font-family:var(--mono);font-size:18px;padding:6px 10px;border-radius:6px;color:#fff;white-space:pre;font-weight:700}
+.by{background:var(--g)} .t1{background:var(--a)} .t2{background:var(--b)} .t3{background:var(--c)} .t4{background:var(--d)}
+.sp{opacity:.55}
+/* ladder */
+.ladder{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
+.step .k{font-size:13px;color:var(--mute);font-family:var(--mono)}
+.step .k b{color:var(--ink)}
+.arrow{font-size:13px;color:var(--mute);padding-left:132px}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.st{border:2px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:8px;align-content:start}
+.st .n{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.st .h{font-weight:900}
+.st .row .tk{font-size:14px;padding:4px 7px}
+.ids{font-family:var(--mono);font-size:14px;color:var(--c);word-break:break-all}
+/* bytes of chinese */
+.zh{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.char{font-size:56px;font-weight:900;line-height:1}
+.bytes{display:flex;gap:4px;margin:10px 0}
+.bytes span{font-family:var(--mono);font-size:14px;background:var(--g);color:#fff;border-radius:4px;padding:4px 7px}
+.res{font-size:14px}
+.res b{font-family:var(--mono)}
+/* vocab bars */
+.vocab{display:grid;gap:12px}
+.v{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}
+.v .name{font-size:14px;line-height:1.3}
+.v .name small{display:block;font-family:var(--mono);color:var(--mute);font-size:12px}
+.v .bar{height:28px;border-radius:5px;display:flex;align-items:center;padding-left:10px;color:#fff;font-family:var(--mono);font-size:13px;font-weight:700;min-width:max-content}
+.v .unk{height:28px;border-radius:5px;border:2px dashed var(--line);display:flex;align-items:center;padding-left:10px;color:var(--mute);font-size:13px}
+.pill{display:inline-block;font-size:12px;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:1px;border:1px solid currentColor}
+.pub{color:var(--a)} .unkc{color:var(--d)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.cmp h3{font-size:15px;margin:0 0 8px}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="tag">Tokenizer · Byte-level BPE</div>
+    <h1>分词器：把最常见的“碎片对”<br>一次次粘成大块</h1>
+    <p class="lead">GPT 和 Claude 走的都是这条路：从字节开始，反复合并。</p>
+  </header>
+
+  <section>
+    <h2>① 一切从 256 个字节开始</h2>
+    <p class="say">任何文字（中文、emoji、代码）都能写成 UTF-8 字节。所以最小积木只有 <b>256 种</b>，永远不会遇到“不认识的字”。</p>
+    <div class="row">
+      <span class="tk by">l</span><span class="tk by">o</span><span class="tk by">w</span><span class="tk by">e</span><span class="tk by">r</span>
+    </div>
+    <p class="note">灰色 = 单个字节</p>
+  </section>
+
+  <section>
+    <h2>② 训练：数一数，谁最常挨着，就粘起来</h2>
+    <p class="say">在海量文本上统计相邻的两块，把<b>出现最多的那一对</b>合并成新积木，记进词表。重复几万到二十万次。</p>
+    <div class="ladder">
+      <div class="step"><span class="k">开始</span><div class="row"><span class="tk by">l</span><span class="tk by">o</span><span class="tk by">w</span><span class="tk by">e</span><span class="tk by">r</span></div></div>
+      <div class="step"><span class="k">第 1 次 <b>l+o</b></span><div class="row"><span class="tk t1">lo</span><span class="tk by">w</span><span class="tk by">e</span><span class="tk by">r</span></div></div>
+      <div class="step"><span class="k">第 2 次 <b>lo+w</b></span><div class="row"><span class="tk t1">low</span><span class="tk by">e</span><span class="tk by">r</span></div></div>
+      <div class="step"><span class="k">第 3 次 <b>e+r</b></span><div class="row"><span class="tk t1">low</span><span class="tk t2">er</span></div></div>
+      <div class="step"><span class="k">第 4 次 <b>low+er</b></span><div class="row"><span class="tk t3">lower</span></div></div>
+    </div>
+    <p class="note">这就是 BPE（Byte Pair Encoding）。常见词最后变成 1 块，生僻词停在几块碎片。</p>
+  </section>
+
+  <section>
+    <h2>③ 使用时：三步变成数字</h2>
+    <div class="pipe">
+      <div class="st">
+        <span class="n">1 · 预切</span><span class="h">按空格、标点、数字先粗切</span>
+        <div class="row"><span class="tk by">Hello</span><span class="tk by"><span class="sp">␣</span>world</span><span class="tk by">!</span></div>
+        <span class="note" style="margin:0">空格粘在词的前面</span>
+      </div>
+      <div class="st">
+        <span class="n">2 · 合并</span><span class="h">按词表里的合并顺序粘</span>
+        <div class="row"><span class="tk t1">Hello</span><span class="tk t2"><span class="sp">␣</span>world</span><span class="tk t4">!</span></div>
+      </div>
+      <div class="st">
+        <span class="n">3 · 查编号</span><span class="h">每块换成词表里的 ID</span>
+        <div class="ids">[ 9906, 1917, 0 ]</div>
+        <span class="note" style="margin:0">模型真正吃进去的是这串数字</span>
+      </div>
+    </div>
+    <p class="note">ID 是 cl100k_base 的示意值，不同分词器编号完全不同。</p>
+  </section>
+
+  <section>
+    <h2>④ 中文为什么常常更“贵”</h2>
+    <p class="say">一个汉字 = <b>3 个字节</b>。常用字在训练里见得多，3 个字节早被粘成 1 块；生僻字没粘上，就拆成 2～3 块。</p>
+    <div class="zh">
+      <div>
+        <div class="char">你</div>
+        <div class="bytes"><span>E4</span><span>BD</span><span>A0</span></div>
+        <div class="row"><span class="tk t1">你</span></div>
+        <p class="res">常用字 → <b>1 块</b></p>
+      </div>
+      <div>
+        <div class="char">龘</div>
+        <div class="bytes"><span>E9</span><span>BE</span><span>98</span></div>
+        <div class="row"><span class="tk by">E9 BE</span><span class="tk by">98</span></div>
+        <p class="res">生僻字 → <b>2～3 块</b>（切法示意）</p>
+      </div>
+    </div>
+    <p class="note">词表越大，粘好的中文块越多，同样一段中文用的 token 就越少。</p>
+  </section>
+
+  <section>
+    <h2>⑤ 各家词表有多大</h2>
+    <p class="say">词表 = 训练结束时积木的总种类数。</p>
+    <div class="vocab">
+      <div class="v"><div class="name">GPT-2 / GPT-3<small>r50k_base</small></div><div><div class="bar" style="width:25%;background:var(--g)">≈ 50K</div></div></div>
+      <div class="v"><div class="name">GPT-3.5 / GPT-4<small>cl100k_base</small></div><div><div class="bar" style="width:50%;background:var(--a)">≈ 100K</div></div></div>
+      <div class="v"><div class="name">GPT-4o / o 系列 / gpt-oss<small>o200k_base 及其变体</small></div><div><div class="bar" style="width:100%;background:var(--c)">≈ 200K</div></div></div>
+      <div class="v"><div class="name">Claude 当前模型<small>未公开</small></div><div><div class="unk">词表与规则未公开，只能用官方接口数 token</div></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>⑥ 能确认什么，不能确认什么</h2>
+    <div class="cmp">
+      <div>
+        <h3>OpenAI <span class="pill pub">公开</span></h3>
+        <p class="say" style="margin:0">GPT-2 论文写明用字节级 BPE；分词库 <code>tiktoken</code> 开源，词表可以直接下载，自己跑就能看到切法。</p>
+      </div>
+      <div>
+        <h3>Claude <span class="pill unkc">大部分未公开</span></h3>
+        <p class="say" style="margin:0">早期 Claude 的分词器曾公开，当前模型的没有。官方提供 token 计数接口，按它的返回值算。同类 BPE 是合理推断，细节未知。</p>
+      </div>
+    </div>
+    <p class="note">所以同一段话，GPT 和 Claude 算出来的 token 数通常不一样。</p>
+  </section>
+</div>
+</body></html>

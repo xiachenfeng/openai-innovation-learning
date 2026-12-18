@@ -1,0 +1,235 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>A2 GPT-1 图板</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg: #F6F7F4;
+    --ink: #1B1F24;
+    --muted: #5B6470;
+    --rule: #D9DDD6;
+    --panel: #FFFFFF;
+    --data: #3B6BB3;
+    --model: #D98E04;
+    --loss: #C0392B;
+    --human: #2E8B57;
+    --frozen: #888888;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171B;
+      --ink: #E6E8EB;
+      --muted: #9AA3AE;
+      --rule: #2B3138;
+      --panel: #1C2026;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171B;
+    --ink: #E6E8EB;
+    --muted: #9AA3AE;
+    --rule: #2B3138;
+    --panel: #1C2026;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    padding-block: 32px 64px;
+    padding-inline: 20px;
+  }
+  main { max-width: 920px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--rule); padding-bottom: 16px; margin-bottom: 28px; }
+  .eyebrow {
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  }
+  h1 { font-size: 26px; font-weight: 700; margin: 4px 0 6px; text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 65ch; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 14px 0 0;
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+  section { margin-bottom: 36px; }
+  h2 { font-size: 18px; font-weight: 700; margin: 0 0 4px; text-wrap: balance; }
+  .lead { color: var(--muted); margin: 0 0 12px; max-width: 65ch; }
+  .fig {
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
+    padding: 12px 8px; overflow-x: auto;
+  }
+  .fig pre.mermaid { margin: 0; min-width: 640px; }
+  .note {
+    margin: 10px 0 0; font-size: 14px; color: var(--muted); max-width: 65ch;
+  }
+  .note b { color: var(--ink); font-weight: 500; }
+  @media (max-width: 600px) { h1 { font-size: 22px; } }
+</style>
+
+<main>
+  <header>
+    <div class="eyebrow">Track A · Pretraining &amp; Scaling · 2026-09-17</div>
+    <h1>A2 Sentiment Neuron → GPT-1 图板</h1>
+    <p>本次 session 讲解用的三张图，可渲染版本。知识卡里保留同一份 mermaid 源码，由 Obsidian 渲染。</p>
+    <div class="legend">
+      <span><i style="background:#EEF3FA;border-color:#3B6BB3"></i>data 数据</span>
+      <span><i style="background:#FFF4E0;border-color:#D98E04"></i>model 可训练</span>
+      <span><i style="background:#F2F2F2;border-color:#888;border-style:dashed"></i>frozen 冻结</span>
+      <span><i style="background:#FDECEC;border-color:#C0392B"></i>loss 目标函数</span>
+      <span><i style="background:#EAF7EE;border-color:#2E8B57"></i>human 人工</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>图 1 · Sentiment Neuron：探针阶段模型冻结</h2>
+    <p class="lead">回答的问题：只做 next-byte 预测的模型，隐状态里有没有语义？</p>
+    <div class="fig">
+<pre class="mermaid">
+flowchart LR
+  R[(Amazon 评论<br/>8200 万条, 字节级)]:::data --> M[mLSTM 4096 单元<br/>next-byte 预测]:::model
+  M --> H[隐状态 h ∈ ℝ^4096]:::data
+  H --> P[L1 逻辑回归探针<br/>模型冻结]:::frozen
+  P --> S{{情感标签}}:::loss
+  H -. 单个单元 .-> N[情感神经元<br/>可手动翻转生成文本的情感]:::human
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre>
+    </div>
+    <p class="note"><b>看虚线框。</b>探针阶段模型不动，只训一个线性层。语义如果能被线性读出，说明它本来就在隐状态里，不是探针学出来的。</p>
+  </section>
+
+  <section>
+    <h2>图 2 · GPT-1 两阶段：整个 decoder 共享，只有 W_y 从零开始</h2>
+    <p class="lead">回答的问题：有了表征，怎么迁移到所有有标注的任务？</p>
+    <div class="fig">
+<pre class="mermaid">
+flowchart LR
+  subgraph P[阶段一 · 预训练]
+    B[(BooksCorpus<br/>7000 本书, 无标注)]:::data --> T1[Transformer decoder<br/>12 层, 参数 Θ]:::model
+    T1 --> L1{{L₁: next-token<br/>交叉熵}}:::loss
+  end
+  subgraph F[阶段二 · 微调]
+    C[(标注数据 C<br/>x → y)]:::data --> T2[同一个 decoder<br/>参数 Θ 继续训练]:::model
+    T2 --> HL[最后一个 token 的 h]:::data
+    HL --> W[新增线性层 W_y<br/>随机初始化]:::model
+    W --> L2{{L₂: 任务交叉熵}}:::loss
+    T2 --> L1b{{λ·L₁ 辅助 LM 损失}}:::loss
+  end
+  T1 == "复制全部参数 Θ" ==> T2
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+</pre>
+    </div>
+    <p class="note"><b>看粗箭头。</b>共享的是整个 decoder：embedding、12 个 block、LayerNorm。微调阶段唯一从零开始的参数是 W_y，形状 768 × 类别数，相对 1.17 亿参数可以忽略。</p>
+  </section>
+
+  <section>
+    <h2>图 3 · 训练循环：两个阶段的学习率、轮数、损失都不同</h2>
+    <p class="lead">阶段一就是 E1 里那个循环；阶段二学习率降 40 倍，轮数从 100 降到 3，损失多一项 0.5 × LM。</p>
+    <div class="fig">
+<pre class="mermaid">
+flowchart LR
+  subgraph S1[阶段一 · 预训练，100 epoch]
+    D1[(BooksCorpus<br/>BPE 40k, 窗口 512)]:::data --> F1[前向：12 层 decoder]:::model
+    F1 --> L1{{next-token 交叉熵}}:::loss
+    L1 --> U1[Adam, 峰值 lr 2.5e-4<br/>warmup 2000 步 + cosine 衰减]:::model
+    U1 -->|更新 Θ| F1
+  end
+  subgraph S2[阶段二 · 微调，3 epoch]
+    D2[(标注数据<br/>按任务拼成序列)]:::data --> F2[同一 decoder + W_y]:::model
+    F2 --> L2{{任务交叉熵 + 0.5 × LM 交叉熵}}:::loss
+    L2 --> U2[Adam, lr 6.25e-5<br/>batch 32]:::model
+    U2 -->|更新 Θ 与 W_y| F2
+  end
+  S1 -->|复制 Θ| S2
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+</pre>
+    </div>
+    <p class="note"><b>对照 E1。</b>阶段二有三处不同：学习率 6.25e-5 防止冲掉预训练参数；3 个 epoch 因为标注数据小；损失里多了 λ = 0.5 的辅助 LM 项，它在标注数据的文本上算，不在 BooksCorpus 上。</p>
+  </section>
+</main>
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+</body></html>

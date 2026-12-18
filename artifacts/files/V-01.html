@@ -1,0 +1,386 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>困惑度是几面骰子</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --ink:#16223A; --muted:#62708A; --line:#D7DEE8;
+  --accent:#2B63D9; --accent-soft:#E3EBFB; --hot:#E9651A; --hot-soft:#FDE9DC; --good:#2A9D5C; --good-soft:#DFF3E7;
+  --dice:#FFFFFF; --pip:#16223A;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0F1520; --surface:#18202E; --ink:#E8EDF5; --muted:#96A3B8; --line:#2B3648;
+    --accent:#7AA5FF; --accent-soft:#1E2C48; --hot:#FF8A3D; --hot-soft:#3A2617; --good:#4FCB84; --good-soft:#163524;
+    --dice:#232D3F; --pip:#E8EDF5;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0F1520; --surface:#18202E; --ink:#E8EDF5; --muted:#96A3B8; --line:#2B3648;
+  --accent:#7AA5FF; --accent-soft:#1E2C48; --hot:#FF8A3D; --hot-soft:#3A2617; --good:#4FCB84; --good-soft:#163524;
+  --dice:#232D3F; --pip:#E8EDF5;
+}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;font-size:17px;line-height:1.6;margin:0;}
+.wrap{max-width:760px;margin:0 auto;padding-inline:16px;padding-block:32px 64px;display:flex;flex-direction:column;gap:56px;}
+.num,.disp{font-family:"Fredoka","Noto Sans SC",system-ui,sans-serif;font-variant-numeric:tabular-nums;}
+h1{font-family:"Fredoka","Noto Sans SC",sans-serif;font-size:clamp(44px,9vw,72px);line-height:1.05;margin:0;text-wrap:balance;font-weight:700;letter-spacing:-0.01em;}
+h2{font-size:clamp(22px,4vw,28px);margin:0;font-weight:700;text-wrap:balance;line-height:1.3;}
+p{margin:0;max-width:34em;}
+.lead{font-size:clamp(19px,3vw,23px);color:var(--ink);}
+.note{color:var(--muted);font-size:15px;}
+.panel{display:flex;flex-direction:column;gap:16px;}
+.eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:700;}
+.pic{width:100%;overflow-x:auto;}
+.pic svg{display:block;width:100%;height:auto;max-width:100%;}
+.hot{color:var(--hot);font-weight:700;}
+.good{color:var(--good);font-weight:700;}
+.acc{color:var(--accent);font-weight:700;}
+.kbd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--accent-soft);padding:2px 6px;border-radius:6px;font-size:.92em;}
+/* dice row */
+.dice-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:end;}
+.die{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;}
+.die svg{width:100%;max-width:170px;height:auto;}
+.die .cap{font-size:15px;color:var(--muted);line-height:1.4;}
+.die .cap b{display:block;color:var(--ink);font-size:17px;}
+/* interactive */
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:18px;}
+.rows{display:flex;flex-direction:column;gap:12px;}
+.row{display:grid;grid-template-columns:3.2em 1fr 4.5em 4.5em;gap:12px;align-items:center;}
+.row .w{font-weight:700;font-size:20px;}
+.row input[type=range]{width:100%;accent-color:var(--accent);}
+.row .p,.row .s{text-align:right;font-variant-numeric:tabular-nums;}
+.row .s{color:var(--hot);}
+.rows-head{display:grid;grid-template-columns:3.2em 1fr 4.5em 4.5em;gap:12px;font-size:13px;color:var(--muted);letter-spacing:.06em;}
+.rows-head span:nth-child(3),.rows-head span:nth-child(4){text-align:right;}
+.result{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;border-top:1px dashed var(--line);padding-top:16px;}
+.result .big{font-family:"Fredoka",sans-serif;font-size:56px;line-height:1;font-weight:700;color:var(--accent);}
+.result .sub{color:var(--muted);font-size:15px;}
+.result svg{width:120px;height:120px;}
+.btns{display:flex;flex-wrap:wrap;gap:8px;}
+button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;}
+button:hover{border-color:var(--accent);color:var(--accent);}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+/* traps */
+.traps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.trap{display:flex;flex-direction:column;gap:8px;}
+.trap svg{width:100%;max-width:200px;height:auto;}
+.trap b{font-size:17px;}
+.trap span{color:var(--muted);font-size:15px;line-height:1.5;}
+@media (max-width:560px){
+  .dice-row{grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .traps{grid-template-columns:1fr;}
+  .row{grid-template-columns:2.6em 1fr 3.8em 3.8em;gap:8px;}
+  .rows-head{grid-template-columns:2.6em 1fr 3.8em 3.8em;gap:8px;}
+  .result .big{font-size:44px;}
+}
+@media (prefers-reduced-motion: no-preference){
+  .result .big{transition:color .2s;}
+}
+</style>
+
+<div class="wrap">
+
+<!-- 0 HERO -->
+<section class="panel">
+  <div class="eyebrow">ELI5 · 困惑度 Perplexity</div>
+  <h1>困惑度<br>= 模型手里那颗骰子有几面</h1>
+  <p class="lead">语言模型一直在做一件事：<span class="acc">猜下一个词</span>。困惑度回答：它猜的时候，平均在<span class="hot">几个选项</span>之间犹豫？</p>
+  <div class="pic">
+    <svg viewBox="0 0 720 250" role="img" aria-label="模型猜下一个词，在几个候选之间犹豫">
+      <!-- sentence -->
+      <g font-family="Noto Sans SC,sans-serif" font-size="30" font-weight="700" fill="var(--ink)">
+        <text x="40" y="200">我</text>
+        <text x="110" y="200">喜欢</text>
+        <text x="210" y="200">吃</text>
+      </g>
+      <rect x="270" y="165" width="90" height="48" rx="10" fill="var(--hot-soft)" stroke="var(--hot)" stroke-width="3" stroke-dasharray="8 6"/>
+      <text x="315" y="200" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="32" font-weight="700" fill="var(--hot)">?</text>
+      <!-- thought bubble -->
+      <circle cx="380" cy="150" r="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+      <circle cx="400" cy="125" r="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+      <ellipse cx="540" cy="70" rx="150" ry="55" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+      <g font-family="Noto Sans SC,sans-serif" font-size="22" fill="var(--ink)" text-anchor="middle">
+        <text x="460" y="62">苹果</text>
+        <text x="540" y="62">面条</text>
+        <text x="620" y="62">火锅</text>
+        <text x="500" y="98">饭</text>
+        <text x="580" y="98">鱼</text>
+      </g>
+      <text x="540" y="140" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="16" fill="var(--accent)" font-weight="700">在这几个之间犹豫</text>
+    </svg>
+  </div>
+</section>
+
+<!-- 1 DICE -->
+<section class="panel">
+  <div class="eyebrow">1 · 一句话记住</div>
+  <h2>困惑度 = 骰子的面数。面越少，模型越有把握。</h2>
+  <div class="dice-row">
+    <div class="die">
+      <svg viewBox="0 0 120 120" aria-label="一面骰子">
+        <rect x="8" y="8" width="104" height="104" rx="20" fill="var(--dice)" stroke="var(--good)" stroke-width="4"/>
+        <text x="60" y="76" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="48" font-weight="700" fill="var(--good)">1</text>
+      </svg>
+      <div class="cap"><b class="good">困惑度 1</b>只有一面，从不犹豫<br>全知的模型</div>
+    </div>
+    <div class="die">
+      <svg viewBox="0 0 120 120" aria-label="六面骰子">
+        <rect x="8" y="8" width="104" height="104" rx="20" fill="var(--dice)" stroke="var(--accent)" stroke-width="4"/>
+        <g fill="var(--pip)">
+          <circle cx="36" cy="36" r="8"/><circle cx="84" cy="36" r="8"/>
+          <circle cx="36" cy="60" r="8"/><circle cx="84" cy="60" r="8"/>
+          <circle cx="36" cy="84" r="8"/><circle cx="84" cy="84" r="8"/>
+        </g>
+      </svg>
+      <div class="cap"><b class="acc">困惑度 6</b>像掷普通骰子<br>6 选 1</div>
+    </div>
+    <div class="die">
+      <svg viewBox="0 0 120 120" aria-label="五万面骰子">
+        <circle cx="60" cy="60" r="52" fill="var(--dice)" stroke="var(--hot)" stroke-width="4"/>
+        <text x="60" y="56" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="26" font-weight="700" fill="var(--hot)">50257</text>
+        <text x="60" y="82" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="15" fill="var(--muted)">面</text>
+      </svg>
+      <div class="cap"><b class="hot">困惑度 50257</b>整本词表瞎猜<br>GPT‑2 词表大小</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 ONE WORD -->
+<section class="panel">
+  <div class="eyebrow">2 · 一个词的面数</div>
+  <h2>模型给正确答案押了多少概率，就换算成几面。</h2>
+  <p>押 <span class="acc">1/2</span>，等于在 2 个选项里犹豫。押 <span class="hot">1/10</span>，等于在 10 个里犹豫。<br>面数 = 1 ÷ 概率。</p>
+  <div class="pic">
+    <svg viewBox="0 0 720 300" role="img" aria-label="概率换算成面数">
+      <g font-family="Noto Sans SC,sans-serif" font-size="17" fill="var(--muted)">
+        <text x="40" y="34">模型说“下一个词是 苹果 的概率”</text>
+        <text x="520" y="34">等效面数</text>
+      </g>
+      <!-- row A p=1/2 -->
+      <rect x="40" y="60" width="400" height="44" rx="10" fill="var(--line)"/>
+      <rect x="40" y="60" width="200" height="44" rx="10" fill="var(--accent)"/>
+      <text x="60" y="90" font-family="Fredoka,sans-serif" font-size="24" font-weight="700" fill="#fff">1/2</text>
+      <text x="470" y="90" font-family="Fredoka,sans-serif" font-size="26" fill="var(--muted)">→</text>
+      <rect x="520" y="56" width="52" height="52" rx="10" fill="var(--dice)" stroke="var(--accent)" stroke-width="3"/>
+      <text x="546" y="92" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="28" font-weight="700" fill="var(--accent)">2</text>
+      <text x="586" y="90" font-family="Noto Sans SC,sans-serif" font-size="17" fill="var(--ink)">面，很有把握</text>
+      <!-- row B p=1/10 -->
+      <rect x="40" y="140" width="400" height="44" rx="10" fill="var(--line)"/>
+      <rect x="40" y="140" width="40" height="44" rx="10" fill="var(--hot)"/>
+      <text x="90" y="170" font-family="Fredoka,sans-serif" font-size="24" font-weight="700" fill="var(--hot)">1/10</text>
+      <text x="470" y="170" font-family="Fredoka,sans-serif" font-size="26" fill="var(--muted)">→</text>
+      <rect x="520" y="136" width="52" height="52" rx="10" fill="var(--dice)" stroke="var(--hot)" stroke-width="3"/>
+      <text x="546" y="172" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="28" font-weight="700" fill="var(--hot)">10</text>
+      <text x="586" y="170" font-family="Noto Sans SC,sans-serif" font-size="17" fill="var(--ink)">面，比较迷茫</text>
+      <!-- row C p=1 -->
+      <rect x="40" y="220" width="400" height="44" rx="10" fill="var(--good)"/>
+      <text x="60" y="250" font-family="Fredoka,sans-serif" font-size="24" font-weight="700" fill="#fff">1（全押）</text>
+      <text x="470" y="250" font-family="Fredoka,sans-serif" font-size="26" fill="var(--muted)">→</text>
+      <rect x="520" y="216" width="52" height="52" rx="10" fill="var(--dice)" stroke="var(--good)" stroke-width="3"/>
+      <text x="546" y="252" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="28" font-weight="700" fill="var(--good)">1</text>
+      <text x="586" y="250" font-family="Noto Sans SC,sans-serif" font-size="17" fill="var(--ink)">面，笃定</text>
+    </svg>
+  </div>
+</section>
+
+<!-- 3 SENTENCE -->
+<section class="panel">
+  <div class="eyebrow">3 · 一整句的面数</div>
+  <h2>每个词先算“惊讶值”，取平均，再变回面数。</h2>
+  <p class="note">惊讶值 = −ln(概率)。押得越少，看到答案越惊讶。把惊讶值平均后用 e 的幂变回面数，等于对各词面数取几何平均。</p>
+  <div class="pic">
+    <svg viewBox="0 0 720 330" role="img" aria-label="计算困惑度的四步">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+      <!-- header -->
+      <g font-family="Noto Sans SC,sans-serif" font-size="14" fill="var(--muted)" text-anchor="middle">
+        <text x="90" y="30">词</text>
+        <text x="230" y="30">押的概率 p</text>
+        <text x="380" y="30">惊讶值 −ln p</text>
+      </g>
+      <!-- rows -->
+      <g font-family="Noto Sans SC,sans-serif" font-size="22" font-weight="700" fill="var(--ink)" text-anchor="middle">
+        <text x="90" y="80">我</text><text x="90" y="135">喜欢</text><text x="90" y="190">吃</text><text x="90" y="245">苹果</text>
+      </g>
+      <g font-family="Fredoka,sans-serif" font-size="22" text-anchor="middle" fill="var(--accent)">
+        <text x="230" y="80">0.50</text><text x="230" y="135">0.25</text><text x="230" y="190">0.80</text><text x="230" y="245">0.10</text>
+      </g>
+      <g font-family="Fredoka,sans-serif" font-size="22" text-anchor="middle" fill="var(--hot)">
+        <text x="380" y="80">0.69</text><text x="380" y="135">1.39</text><text x="380" y="190">0.22</text><text x="380" y="245">2.30</text>
+      </g>
+      <line x1="40" y1="270" x2="440" y2="270" stroke="var(--line)" stroke-width="2"/>
+      <text x="230" y="305" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="16" fill="var(--muted)">平均惊讶值</text>
+      <text x="380" y="305" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="24" font-weight="700" fill="var(--hot)">1.15</text>
+      <!-- arrow to result -->
+      <path d="M450 300 C 500 300, 500 170, 540 170" fill="none" stroke="var(--muted)" stroke-width="2.5" marker-end="url(#arr)"/>
+      <text x="540" y="125" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="15" fill="var(--muted)">e 的 1.15 次方</text>
+      <rect x="560" y="120" width="110" height="110" rx="22" fill="var(--dice)" stroke="var(--accent)" stroke-width="4"/>
+      <text x="615" y="182" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="44" font-weight="700" fill="var(--accent)">3.2</text>
+      <text x="615" y="256" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="16" fill="var(--ink)" font-weight="700">困惑度 ≈ 3.2 面</text>
+    </svg>
+  </div>
+  <p class="note">写成一行：<span class="kbd">PPL = exp( mean( −ln p ) )</span>。训练里看到的 loss 就是那个“平均惊讶值”，所以 <span class="kbd">PPL = e^loss</span>。</p>
+</section>
+
+<!-- 4 INTERACTIVE -->
+<section class="panel">
+  <div class="eyebrow">4 · 自己掷一掷</div>
+  <h2>拖动每个词的概率，看骰子变几面。</h2>
+  <div class="lab">
+    <div class="rows-head"><span>词</span><span>模型押正确词的概率</span><span>p</span><span>惊讶值</span></div>
+    <div class="rows" id="rows"></div>
+    <div class="btns">
+      <button type="button" id="b-sure">全部很有把握</button>
+      <button type="button" id="b-one">只有一个词猜错</button>
+      <button type="button" id="b-rand">全部瞎猜</button>
+      <button type="button" id="b-reset">回到示例</button>
+    </div>
+    <div class="result">
+      <div>
+        <div class="big"><span id="ppl">3.2</span></div>
+        <div class="sub">困惑度 · 平均惊讶值（loss）= <span class="num" id="loss">1.15</span></div>
+        <div class="sub" id="say"></div>
+      </div>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <rect x="8" y="8" width="104" height="104" rx="22" fill="var(--dice)" stroke="var(--accent)" stroke-width="4"/>
+        <text id="dieN" x="60" y="70" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="34" font-weight="700" fill="var(--accent)">3.2</text>
+        <text x="60" y="96" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="14" fill="var(--muted)">面</text>
+      </svg>
+    </div>
+  </div>
+  <p class="note">注意“只有一个词猜错”：一个词押 0.01，就把整句平均拉得很高。困惑度对个别大失误很敏感，因为惊讶值是对数，小概率会炸。</p>
+</section>
+
+<!-- 5 RULER -->
+<section class="panel">
+  <div class="eyebrow">5 · 尺子上的位置</div>
+  <h2>把你见过的数放到同一把尺子上。</h2>
+  <div class="pic">
+    <svg viewBox="0 0 720 260" role="img" aria-label="困惑度对数尺子">
+      <!-- log10 axis from 1 (x=60) to 100000 (x=660): 120px per decade -->
+      <line x1="60" y1="150" x2="660" y2="150" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+      <g stroke="var(--ink)" stroke-width="2">
+        <line x1="60" y1="140" x2="60" y2="160"/><line x1="180" y1="140" x2="180" y2="160"/><line x1="300" y1="140" x2="300" y2="160"/>
+        <line x1="420" y1="140" x2="420" y2="160"/><line x1="540" y1="140" x2="540" y2="160"/><line x1="660" y1="140" x2="660" y2="160"/>
+      </g>
+      <g font-family="Fredoka,sans-serif" font-size="16" fill="var(--muted)" text-anchor="middle">
+        <text x="60" y="185">1</text><text x="180" y="185">10</text><text x="300" y="185">100</text><text x="420" y="185">1000</text><text x="540" y="185">1万</text><text x="660" y="185">10万</text>
+      </g>
+      <text x="360" y="215" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="14" fill="var(--muted)">每格 ×10（对数刻度）</text>
+      <text x="60" y="245" text-anchor="start" font-family="Noto Sans SC,sans-serif" font-size="15" fill="var(--good)" font-weight="700">◀ 越左越好</text>
+      <text x="660" y="245" text-anchor="end" font-family="Noto Sans SC,sans-serif" font-size="15" fill="var(--hot)" font-weight="700">越右越迷茫 ▶</text>
+      <!-- markers: x = 60 + 120*log10(v) -->
+      <!-- 1 -->
+      <circle cx="60" cy="150" r="9" fill="var(--good)"/>
+      <text x="60" y="118" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="14" fill="var(--good)" font-weight="700">全知 1</text>
+      <!-- 4.5 -> 60+120*0.653=138 -->
+      <circle cx="138" cy="150" r="9" fill="var(--accent)"/>
+      <line x1="138" y1="141" x2="138" y2="68" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="138" y="60" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="14" fill="var(--accent)" font-weight="700">E1 目标 4.5</text>
+      <text x="138" y="78" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="12" fill="var(--muted)">loss 1.5</text>
+      <!-- 14 -> 60+120*1.146=198 -->
+      <circle cx="198" cy="150" r="9" fill="var(--accent)"/>
+      <line x1="198" y1="141" x2="198" y2="112" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="198" y="104" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="14" fill="var(--accent)" font-weight="700">E1 第 100 步 14</text>
+      <!-- 68 -> 60+120*1.833=280 -->
+      <circle cx="280" cy="150" r="9" fill="var(--hot)"/>
+      <line x1="280" y1="141" x2="280" y2="68" stroke="var(--hot)" stroke-width="1.5"/>
+      <text x="280" y="60" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="14" fill="var(--hot)" font-weight="700">E1 随机初始化 68</text>
+      <text x="280" y="78" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="12" fill="var(--muted)">≈ 65 个字符瞎猜</text>
+      <!-- 50257 -> 60+120*4.701=624 -->
+      <circle cx="624" cy="150" r="9" fill="var(--hot)"/>
+      <line x1="624" y1="141" x2="624" y2="112" stroke="var(--hot)" stroke-width="1.5"/>
+      <text x="624" y="104" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="14" fill="var(--hot)" font-weight="700">GPT‑2 词表瞎猜 50257</text>
+    </svg>
+  </div>
+  <p class="note">E1 的数来自你自己的 tiny GPT（字符级，词表 65）。GPT‑2 的 50257 是 BPE 词表大小。两把尺子的“词”不一样大，见下面第 1 个坑。</p>
+</section>
+
+<!-- 6 TRAPS -->
+<section class="panel">
+  <div class="eyebrow">6 · 三个坑</div>
+  <h2>骰子好懂，但别踩这三个坑。</h2>
+  <div class="traps">
+    <div class="trap">
+      <svg viewBox="0 0 200 120" aria-hidden="true">
+        <rect x="10" y="30" width="80" height="60" rx="12" fill="var(--dice)" stroke="var(--accent)" stroke-width="3"/>
+        <text x="50" y="68" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="18" fill="var(--accent)" font-weight="700">字</text>
+        <rect x="110" y="30" width="80" height="60" rx="12" fill="var(--dice)" stroke="var(--hot)" stroke-width="3"/>
+        <text x="150" y="68" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="18" fill="var(--hot)" font-weight="700">词块</text>
+        <text x="100" y="110" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="22" fill="var(--muted)">≠</text>
+      </svg>
+      <b>坑 1：词表不同，不能直接比</b>
+      <span>字符级 PPL 4.5 和 BPE 级 PPL 20 没有可比性，一个“词”装的文本量不一样。要比就换算成 bits/byte。</span>
+    </div>
+    <div class="trap">
+      <svg viewBox="0 0 200 120" aria-hidden="true">
+        <rect x="20" y="20" width="70" height="80" rx="12" fill="var(--good-soft)" stroke="var(--good)" stroke-width="3"/>
+        <text x="55" y="58" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="22" font-weight="700" fill="var(--good)">低</text>
+        <text x="55" y="84" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="13" fill="var(--muted)">PPL</text>
+        <text x="100" y="66" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="22" fill="var(--muted)">≠</text>
+        <rect x="110" y="20" width="70" height="80" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>
+        <text x="145" y="58" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="22" font-weight="700" fill="var(--accent)">好</text>
+        <text x="145" y="84" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="13" fill="var(--muted)">回答</text>
+      </svg>
+      <b>坑 2：困惑度低 ≠ 回答好</b>
+      <span>它只衡量“像不像训练文本”。经过 RLHF 的模型 PPL 常常反而变高，但更有用。</span>
+    </div>
+    <div class="trap">
+      <svg viewBox="0 0 200 120" aria-hidden="true">
+        <text x="40" y="70" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="26" font-weight="700" fill="var(--hot)">3.0</text>
+        <text x="40" y="95" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="13" fill="var(--muted)">loss</text>
+        <text x="100" y="68" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="20" fill="var(--muted)">e^ →</text>
+        <text x="160" y="70" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="26" font-weight="700" fill="var(--accent)">20</text>
+        <text x="160" y="95" text-anchor="middle" font-family="Noto Sans SC,sans-serif" font-size="13" fill="var(--muted)">PPL</text>
+      </svg>
+      <b>坑 3：loss 和 PPL 是同一个数</b>
+      <span>loss 是平均惊讶值，PPL 是它的 e 次方。loss 从 3.0 降到 2.9 看着很小，PPL 却从 20 降到 18。</span>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var words=['我','喜欢','吃','苹果'];
+  var EX=[0.50,0.25,0.80,0.10];
+  var ps=EX.slice();
+  var rows=document.getElementById('rows');
+  var pplEl=document.getElementById('ppl'), lossEl=document.getElementById('loss'), dieN=document.getElementById('dieN'), say=document.getElementById('say');
+  var inputs=[],pEls=[],sEls=[];
+  words.forEach(function(w,i){
+    var r=document.createElement('div'); r.className='row';
+    var lab=document.createElement('label'); lab.className='w'; lab.textContent=w; lab.htmlFor='p'+i;
+    var inp=document.createElement('input'); inp.type='range'; inp.min='1'; inp.max='100'; inp.step='1'; inp.id='p'+i; inp.value=String(Math.round(ps[i]*100));
+    var pe=document.createElement('div'); pe.className='p num';
+    var se=document.createElement('div'); se.className='s num';
+    r.appendChild(lab); r.appendChild(inp); r.appendChild(pe); r.appendChild(se); rows.appendChild(r);
+    inp.addEventListener('input',function(){ ps[i]=Number(inp.value)/100; render(); });
+    inputs.push(inp); pEls.push(pe); sEls.push(se);
+  });
+  function render(){
+    var sum=0;
+    ps.forEach(function(p,i){ var s=-Math.log(p); sum+=s; pEls[i].textContent=p.toFixed(2); sEls[i].textContent=s.toFixed(2); });
+    var loss=sum/ps.length, ppl=Math.exp(loss);
+    var txt=ppl<10?ppl.toFixed(1):Math.round(ppl).toString();
+    pplEl.textContent=txt; dieN.textContent=txt; lossEl.textContent=loss.toFixed(2);
+    var mx=Math.max.apply(null,ps.map(function(p){return -Math.log(p);}));
+    var msg;
+    if(mx>0.6*sum && ppl>1.5) msg='一个词押得太少，一个人把整句平均拉高了。';
+    else if(ppl<1.3) msg='几乎全知：每个词都押得很满。';
+    else if(ppl<3) msg='很有把握：平均只在两三个选项里犹豫。';
+    else if(ppl<10) msg='一般：像掷一颗普通骰子。';
+    else msg='迷茫：接近整本词表瞎猜。';
+    say.textContent=msg;
+  }
+  function set(arr){ ps=arr.slice(); inputs.forEach(function(inp,i){ inp.value=String(Math.round(ps[i]*100)); }); render(); }
+  document.getElementById('b-sure').addEventListener('click',function(){ set([0.9,0.9,0.9,0.9]); });
+  document.getElementById('b-one').addEventListener('click',function(){ set([0.9,0.9,0.9,0.01]); });
+  document.getElementById('b-rand').addEventListener('click',function(){ set([0.02,0.02,0.02,0.02]); });
+  document.getElementById('b-reset').addEventListener('click',function(){ set(EX); });
+  render();
+})();
+</script>
+
+</body></html>

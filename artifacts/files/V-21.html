@@ -1,0 +1,313 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>MAML 小画书</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Nunito:wght@500;800&family=Noto+Sans+SC:wght@400;700&display=swap">
+<style>
+  /* Layout: one tall picture-book. Each scene = one big drawing + one line of words. Grid-paper ground, marker-pen colors. */
+  :root {
+    --bg: #f7f9fc;
+    --grid: #dfe6f0;
+    --paper: #ffffff;
+    --ink: #1f2a44;
+    --muted: #5d6b86;
+    --start: #ff8a3d;   /* the starting point, orange marker */
+    --task-a: #3b8bea;  /* sky blue flag */
+    --task-b: #4fb95a;  /* grass green flag */
+    --task-c: #c75bd6;  /* purple flag */
+    --trail: #9aa7bd;
+    --star: #ffcc33;
+    --font-display: "ZCOOL KuaiLe", "Nunito", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    --font-body: "Noto Sans SC", "Nunito", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #141a27; --grid: #22304a; --paper: #1c2436; --ink: #eef2fa; --muted: #a9b5cc;
+      --start: #ff9d5c; --task-a: #6aa9f5; --task-b: #6ccb77; --task-c: #d98be6; --trail: #6b7891; --star: #ffd65c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #141a27; --grid: #22304a; --paper: #1c2436; --ink: #eef2fa; --muted: #a9b5cc;
+    --start: #ff9d5c; --task-a: #6aa9f5; --task-b: #6ccb77; --task-c: #d98be6; --trail: #6b7891; --star: #ffd65c;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 18px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 40px 80px; display: grid; gap: 56px; }
+  header { text-align: left; display: grid; gap: 10px; }
+  header h1 { font-family: var(--font-display); font-size: clamp(44px, 9vw, 72px); font-weight: 400; margin: 0; line-height: 1.05; text-wrap: balance; }
+  header h1 span { color: var(--start); }
+  header p { margin: 0; color: var(--muted); font-size: 18px; max-width: 32em; }
+  .eyebrow { font-family: var(--font-display); font-size: 16px; letter-spacing: 0.08em; color: var(--muted); }
+  .scene { display: grid; gap: 14px; }
+  .scene h2 { font-family: var(--font-display); font-weight: 400; font-size: clamp(28px, 5vw, 36px); margin: 0; line-height: 1.2; text-wrap: balance; }
+  .scene h2 small { font-family: var(--font-body); font-size: 15px; color: var(--muted); margin-left: 10px; font-weight: 400; }
+  .pic { background: var(--paper); border: 3px solid var(--ink); border-radius: 22px; padding: 12px; overflow-x: auto; }
+  .pic svg { display: block; width: 100%; height: auto; max-width: 100%; }
+  .say { margin: 0; font-size: 20px; max-width: 30em; }
+  .say b { color: var(--start); font-weight: 700; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .two .pic { min-width: 0; }
+  @media (max-width: 560px) { .two { grid-template-columns: 1fr; } }
+  .note { border-left: 6px solid var(--star); padding-left: 14px; color: var(--muted); font-size: 15px; max-width: 36em; }
+  .note a { color: var(--task-a); }
+  svg text { font-family: var(--font-body); font-weight: 700; fill: var(--ink); }
+  svg .lbl { font-size: 15px; }
+  svg .big { font-size: 20px; font-family: var(--font-display); font-weight: 400; }
+  svg .tiny { font-size: 12px; fill: var(--muted); font-weight: 400; }
+  svg .trail { fill: none; stroke: var(--trail); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 10 9; }
+  svg .short { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+  svg .box { fill: var(--bg); stroke: var(--ink); stroke-width: 3; }
+  svg .arrow { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pulse { animation: pulse 2.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">ELI5 · 像讲给五岁小孩听</div>
+    <h1>MAML：<span>学会怎么学</span></h1>
+    <p>一个模型，怎么做到「新任务只看几个例子就会」？MAML 的答案只有一句话：别从随机起点出发，先找一个好起点。</p>
+  </header>
+
+  <!-- 1 -->
+  <section class="scene">
+    <h2>1 · 普通的学习 <small>从零走到终点</small></h2>
+    <div class="pic">
+      <svg viewBox="0 0 640 260" role="img" aria-label="一个随机起点，走很长的路才到达任务 A 的旗子">
+        <path class="trail" d="M70 200 C 130 60, 180 260, 250 150 S 380 40, 430 160 S 520 220, 560 90"/>
+        <circle cx="70" cy="200" r="14" fill="var(--trail)"/>
+        <text x="70" y="240" text-anchor="middle" class="lbl">随机起点</text>
+        <g transform="translate(560 90)">
+          <line x1="0" y1="0" x2="0" y2="-60" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>
+          <path d="M0 -60 L48 -46 L0 -32 Z" fill="var(--task-a)"/>
+        </g>
+        <text x="560" y="130" text-anchor="middle" class="lbl">任务 A</text>
+        <text x="300" y="235" text-anchor="middle" class="tiny">走了 1000 步……</text>
+      </svg>
+    </div>
+    <p class="say">模型像一个小人。从随机的地方出发，<b>走很多很多步</b>，才学会一件事。</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="scene">
+    <h2>2 · 换一个任务，又要重来 <small>这就是问题</small></h2>
+    <div class="pic">
+      <svg viewBox="0 0 640 300" role="img" aria-label="三个任务，三条很长的路，每条都从新的随机起点开始">
+        <path class="trail" d="M60 80 C 120 20, 170 140, 240 70 S 360 20, 420 60"/>
+        <circle cx="60" cy="80" r="11" fill="var(--trail)"/>
+        <g transform="translate(430 60)"><line y2="-44" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M0 -44 L36 -34 L0 -24 Z" fill="var(--task-a)"/></g>
+        <text x="480" y="66" class="lbl">任务 A</text>
+
+        <path class="trail" d="M60 170 C 140 110, 150 230, 230 160 S 350 110, 420 150"/>
+        <circle cx="60" cy="170" r="11" fill="var(--trail)"/>
+        <g transform="translate(430 150)"><line y2="-44" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M0 -44 L36 -34 L0 -24 Z" fill="var(--task-b)"/></g>
+        <text x="480" y="156" class="lbl">任务 B</text>
+
+        <path class="trail" d="M60 260 C 110 200, 190 300, 250 240 S 340 200, 420 240"/>
+        <circle cx="60" cy="260" r="11" fill="var(--trail)"/>
+        <g transform="translate(430 240)"><line y2="-44" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M0 -44 L36 -34 L0 -24 Z" fill="var(--task-c)"/></g>
+        <text x="480" y="246" class="lbl">任务 C</text>
+
+        <text x="560" y="290" text-anchor="end" class="tiny">每条路都是 1000 步</text>
+      </svg>
+    </div>
+    <p class="say">新任务来了，又从头走。<b>每次都很累</b>，而且新任务常常只有几个例子，根本不够走这么远。</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="scene">
+    <h2>3 · MAML 的主意 <small>找一个离大家都近的起点</small></h2>
+    <div class="pic">
+      <svg viewBox="0 0 640 320" role="img" aria-label="中间一颗星是好起点，到三个任务的旗子都只要走两三步">
+        <g transform="translate(320 170)" class="pulse">
+          <path d="M0 -34 L10 -11 L35 -9 L16 7 L22 32 L0 19 L-22 32 L-16 7 L-35 -9 L-10 -11 Z" fill="var(--star)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <text x="320" y="230" text-anchor="middle" class="big">好起点 θ</text>
+
+        <path class="short" d="M290 150 L170 90"/>
+        <circle cx="230" cy="120" r="5" fill="var(--ink)"/>
+        <g transform="translate(150 86)"><line y2="-48" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M0 -48 L40 -37 L0 -26 Z" fill="var(--task-a)"/></g>
+        <text x="150" y="112" text-anchor="middle" class="lbl">任务 A</text>
+
+        <path class="short" d="M350 150 L470 90"/>
+        <circle cx="410" cy="120" r="5" fill="var(--ink)"/>
+        <g transform="translate(490 86)"><line y2="-48" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M0 -48 L40 -37 L0 -26 Z" fill="var(--task-b)"/></g>
+        <text x="490" y="112" text-anchor="middle" class="lbl">任务 B</text>
+
+        <path class="short" d="M320 210 L320 275"/>
+        <circle cx="320" cy="243" r="5" fill="var(--ink)"/>
+        <g transform="translate(320 300)"><line y2="-18" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M0 -18 L40 -8 L0 2 Z" fill="var(--task-c)"/></g>
+        <text x="380" y="300" class="lbl">任务 C</text>
+
+        <text x="60" y="300" class="tiny">每条路只有 2～3 步</text>
+      </svg>
+    </div>
+    <p class="say">不要随机起点。找一个<b>离所有任务都很近</b>的起点。从它出发，走两三步就到任何一面旗子。</p>
+  </section>
+
+  <!-- 4 -->
+  <section class="scene">
+    <h2>4 · 怎么找到这个起点 <small>练一练、考一考、挪一挪</small></h2>
+    <div class="pic">
+      <svg viewBox="0 0 640 400" role="img" aria-label="一个循环：从起点练两步，考一考，考得不好就把起点挪一点，再换一个任务重来">
+        <!-- four boxes in a loop -->
+        <rect class="box" x="40" y="40" width="250" height="110" rx="18"/>
+        <text x="165" y="80" text-anchor="middle" class="big">① 练一练</text>
+        <text x="165" y="110" text-anchor="middle" class="lbl">抽一个任务，给几个例子</text>
+        <text x="165" y="132" text-anchor="middle" class="lbl">从起点走 2～3 步</text>
+
+        <rect class="box" x="350" y="40" width="250" height="110" rx="18"/>
+        <text x="475" y="80" text-anchor="middle" class="big">② 考一考</text>
+        <text x="475" y="110" text-anchor="middle" class="lbl">用同一个任务的新例子</text>
+        <text x="475" y="132" text-anchor="middle" class="lbl">看练完后错了多少</text>
+
+        <rect class="box" x="350" y="250" width="250" height="110" rx="18"/>
+        <text x="475" y="290" text-anchor="middle" class="big">③ 挪起点</text>
+        <text x="475" y="320" text-anchor="middle" class="lbl">把起点往「练完能考好」</text>
+        <text x="475" y="342" text-anchor="middle" class="lbl">的方向挪一点点</text>
+
+        <rect class="box" x="40" y="250" width="250" height="110" rx="18"/>
+        <text x="165" y="290" text-anchor="middle" class="big">④ 换任务</text>
+        <text x="165" y="320" text-anchor="middle" class="lbl">换任务 B、C、D……</text>
+        <text x="165" y="342" text-anchor="middle" class="lbl">回到 ①，做几千次</text>
+
+        <path class="arrow" d="M290 95 L340 95 M328 83 L340 95 L328 107"/>
+        <path class="arrow" d="M475 150 L475 240 M463 228 L475 240 L487 228"/>
+        <path class="arrow" d="M350 305 L300 305 M312 293 L300 305 L312 317"/>
+        <path class="arrow" d="M165 250 L165 160 M153 172 L165 160 L177 172"/>
+
+        <!-- center star -->
+        <g transform="translate(320 200)">
+          <path d="M0 -22 L7 -7 L23 -6 L10 5 L14 21 L0 13 L-14 21 L-10 5 L-23 -6 L-7 -7 Z" fill="var(--star)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
+        </g>
+      </svg>
+    </div>
+    <p class="say">起点一开始也是随机的。每次拿一个任务<b>试着练两步</b>，然后考试。考得差，就把起点挪一点，让「练完之后」考得更好。换很多任务，反复做。</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="scene">
+    <h2>5 · 关键的一句话 <small>看的不是起点，是「练完之后」</small></h2>
+    <div class="two">
+      <div class="pic">
+        <svg viewBox="0 0 300 220" role="img" aria-label="普通训练：直接看起点本身考得好不好">
+          <text x="150" y="30" text-anchor="middle" class="big">普通训练</text>
+          <circle cx="150" cy="110" r="22" fill="var(--trail)"/>
+          <text x="150" y="116" text-anchor="middle" class="lbl" fill="var(--paper)">θ</text>
+          <path class="arrow" d="M150 140 L150 180 M138 168 L150 180 L162 168"/>
+          <text x="150" y="205" text-anchor="middle" class="lbl">直接考 θ</text>
+        </svg>
+      </div>
+      <div class="pic">
+        <svg viewBox="0 0 300 220" role="img" aria-label="MAML：先从起点练两步得到新参数，再考那个新参数，把考试结果传回起点">
+          <text x="150" y="30" text-anchor="middle" class="big">MAML</text>
+          <g transform="translate(70 110)"><path d="M0 -20 L6 -6 L21 -5 L9 5 L13 20 L0 12 L-13 20 L-9 5 L-21 -5 L-6 -6 Z" fill="var(--star)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/></g>
+          <text x="70" y="150" text-anchor="middle" class="lbl">θ</text>
+          <path class="arrow" d="M100 110 L190 110 M178 98 L190 110 L178 122"/>
+          <text x="145" y="98" text-anchor="middle" class="tiny">练 2 步</text>
+          <circle cx="225" cy="110" r="20" fill="var(--task-a)"/>
+          <text x="225" y="116" text-anchor="middle" class="lbl" fill="var(--paper)">θ′</text>
+          <text x="225" y="150" text-anchor="middle" class="lbl">考 θ′</text>
+          <path class="arrow" d="M225 165 C 225 200, 70 200, 70 165 M60 177 L70 165 L80 177" stroke="var(--start)"/>
+          <text x="150" y="212" text-anchor="middle" class="tiny" fill="var(--start)">把结果传回起点</text>
+        </svg>
+      </div>
+    </div>
+    <p class="say">普通训练问「<b>θ 本身</b>好不好」。MAML 问「<b>θ 练两步之后</b>好不好」，再把答案传回去改 θ。所以它是在对「学习的过程」本身求导。</p>
+  </section>
+
+  <!-- 6 -->
+  <section class="scene">
+    <h2>6 · 为什么叫 Model-Agnostic <small>不挑模型</small></h2>
+    <div class="pic">
+      <svg viewBox="0 0 640 240" role="img" aria-label="三种不同的模型都能插进同一个找好起点的流程">
+        <rect class="box" x="40" y="40" width="150" height="80" rx="16"/>
+        <text x="115" y="75" text-anchor="middle" class="lbl">看图的网络</text>
+        <text x="115" y="100" text-anchor="middle" class="tiny">图像分类</text>
+        <rect class="box" x="245" y="40" width="150" height="80" rx="16"/>
+        <text x="320" y="75" text-anchor="middle" class="lbl">算数的网络</text>
+        <text x="320" y="100" text-anchor="middle" class="tiny">回归</text>
+        <rect class="box" x="450" y="40" width="150" height="80" rx="16"/>
+        <text x="525" y="75" text-anchor="middle" class="lbl">控制机器人的网络</text>
+        <text x="525" y="100" text-anchor="middle" class="tiny">强化学习</text>
+
+        <path class="arrow" d="M115 120 L115 160 M103 148 L115 160 L127 148"/>
+        <path class="arrow" d="M320 120 L320 160 M308 148 L320 160 L332 148"/>
+        <path class="arrow" d="M525 120 L525 160 M513 148 L525 160 L537 148"/>
+
+        <rect x="40" y="165" width="560" height="56" rx="16" fill="var(--star)" stroke="var(--ink)" stroke-width="3"/>
+        <text x="320" y="201" text-anchor="middle" class="big">同一套「找好起点」的流程</text>
+      </svg>
+    </div>
+    <p class="say">它不改模型长什么样，只改<b>起点在哪</b>。只要模型是靠「走梯度步」学的，都能用。</p>
+  </section>
+
+  <!-- 7 -->
+  <section class="scene">
+    <h2>7 · 用的时候 <small>新任务，几个例子，几步</small></h2>
+    <div class="pic">
+      <svg viewBox="0 0 640 200" role="img" aria-label="从好起点出发，拿到新任务 D 的五个例子，走三步就到">
+        <g transform="translate(90 100)"><path d="M0 -30 L9 -10 L31 -8 L14 6 L19 28 L0 17 L-19 28 L-14 6 L-31 -8 L-9 -10 Z" fill="var(--star)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/></g>
+        <text x="90" y="160" text-anchor="middle" class="lbl">好起点</text>
+
+        <g transform="translate(220 70)">
+          <rect x="0" y="0" width="120" height="60" rx="12" class="box"/>
+          <text x="60" y="26" text-anchor="middle" class="tiny">新任务 D</text>
+          <text x="60" y="48" text-anchor="middle" class="lbl">只有 5 个例子</text>
+        </g>
+        <path class="arrow" d="M130 100 L210 100 M198 88 L210 100 L198 112"/>
+
+        <path class="short" d="M350 100 L460 100"/>
+        <circle cx="380" cy="100" r="6" fill="var(--ink)"/>
+        <circle cx="410" cy="100" r="6" fill="var(--ink)"/>
+        <circle cx="440" cy="100" r="6" fill="var(--ink)"/>
+        <text x="405" y="135" text-anchor="middle" class="tiny">走 3 步</text>
+
+        <g transform="translate(520 100)"><line y2="-56" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M0 -56 L48 -43 L0 -30 Z" fill="var(--start)"/></g>
+        <text x="520" y="160" text-anchor="middle" class="lbl">会了！</text>
+      </svg>
+    </div>
+    <p class="say">训练完，起点就定了。来一个<b>没见过的任务</b>，给几个例子，走几步，就会了。这就是「few-shot」。</p>
+  </section>
+
+  <!-- 8 -->
+  <section class="scene">
+    <h2>8 · 和 GPT-3 有什么关系 <small>两种「学会怎么学」</small></h2>
+    <div class="two">
+      <div class="pic">
+        <svg viewBox="0 0 300 200" role="img" aria-label="MAML：新任务来了，改权重几步">
+          <text x="150" y="30" text-anchor="middle" class="big">MAML</text>
+          <rect class="box" x="40" y="60" width="220" height="44" rx="12"/>
+          <text x="150" y="88" text-anchor="middle" class="lbl">几个例子</text>
+          <path class="arrow" d="M150 104 L150 134 M138 122 L150 134 L162 122"/>
+          <rect x="40" y="140" width="220" height="44" rx="12" fill="var(--start)" stroke="var(--ink)" stroke-width="3"/>
+          <text x="150" y="168" text-anchor="middle" class="lbl" fill="var(--paper)">权重真的改了几步</text>
+        </svg>
+      </div>
+      <div class="pic">
+        <svg viewBox="0 0 300 200" role="img" aria-label="GPT-3：新任务来了，权重不动，例子放进输入里">
+          <text x="150" y="30" text-anchor="middle" class="big">GPT-3 上下文学习</text>
+          <rect class="box" x="40" y="60" width="220" height="44" rx="12"/>
+          <text x="150" y="88" text-anchor="middle" class="lbl">几个例子写进输入</text>
+          <path class="arrow" d="M150 104 L150 134 M138 122 L150 134 L162 122"/>
+          <rect x="40" y="140" width="220" height="44" rx="12" fill="var(--task-a)" stroke="var(--ink)" stroke-width="3"/>
+          <text x="150" y="168" text-anchor="middle" class="lbl" fill="var(--paper)">权重一步都不改</text>
+        </svg>
+      </div>
+    </div>
+    <p class="say">两个都在做「学会怎么学」。MAML 靠<b>真的走几步梯度</b>；GPT-3 把例子放进输入，<b>权重不动</b>，靠前向推理完成适应。GPT-3 论文正是用 meta-learning 这个词来描述自己。</p>
+    <div class="note">
+      出处：Finn, Abbeel, Levine, <em>Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks</em>, ICML 2017。这是非 OpenAI 论文，在本课程里只作对照，不用于推断 OpenAI 内部实现。图 3 对应论文的 Figure 1；图 4、5 对应论文 Algorithm 1 与式 (1)～(3)。
+    </div>
+  </section>
+</div>
+</body></html>

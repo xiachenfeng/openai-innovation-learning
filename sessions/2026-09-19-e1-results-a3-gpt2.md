@@ -55,7 +55,7 @@ Track A 结束时填。
 
 ## 图解产出
 
-- 教练图：A3 三张（fine-tune vs prompt、任务写进文本、四尺寸 scaling）写入 [[A3-gpt-2-zero-shot]]，图板 https://claude.ai/artifact/GzWJbEhPea5v3HpWm5oLSS
+- 教练图：A3 三张（fine-tune vs prompt、任务写进文本、四尺寸 scaling）写入 [[A3-gpt-2-zero-shot]]，图板 [在线](https://claude.ai/artifact/GzWJbEhPea5v3HpWm5oLSS) · [本地](../artifacts/files/V-07.html)
 - 用户因果表转图：无
 - 复测填空：无
 

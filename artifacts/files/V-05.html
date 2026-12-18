@@ -1,0 +1,366 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>注意力头是什么</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&display=swap">
+<style>
+  /* Layout: one tall picture book; each spread = one big drawing + one line of words. */
+  :root {
+    --bg: #f3f7fb;
+    --paper: #ffffff;
+    --fg: #1d2b3a;
+    --muted: #5d6b7a;
+    --line: #c9d5e2;
+    --ink: #1d2b3a;
+    --cat: #f2a541;      /* head 1: 找主人 */
+    --prev: #4f8fe8;     /* head 2: 看前一个词 */
+    --act: #e5607a;      /* head 3: 找动作 */
+    --hit: #ffe27a;
+    --display: "ZCOOL KuaiLe", "Noto Sans SC", "PingFang SC", sans-serif;
+    --body: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #131b25; --paper: #1b2531; --fg: #eef3f8; --muted: #a3b1c0; --line: #35455a; --ink: #eef3f8;
+      --cat: #f5b85c; --prev: #74a8f0; --act: #f07b92; --hit: #6b5a12; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #131b25; --paper: #1b2531; --fg: #eef3f8; --muted: #a3b1c0; --line: #35455a; --ink: #eef3f8;
+    --cat: #f5b85c; --prev: #74a8f0; --act: #f07b92; --hit: #6b5a12; color-scheme: dark;
+  }
+  body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.6; }
+  .wrap { max-width: 760px; margin: 0 auto; padding-inline: 16px; padding-block: 24px 64px; display: grid; gap: 40px; }
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 7vw, 3.2rem); margin: 0; line-height: 1.15; text-wrap: balance; }
+  h2 { font-family: var(--display); font-weight: 400; font-size: clamp(1.4rem, 4.5vw, 2rem); margin: 0 0 8px; line-height: 1.2; text-wrap: balance; }
+  .lead { color: var(--muted); font-size: 1.05rem; margin: 6px 0 0; }
+  .spread { display: grid; gap: 10px; }
+  .pic { background: var(--paper); border: 2px solid var(--line); border-radius: 18px; padding: 10px; overflow-x: auto; }
+  .pic svg { display: block; width: 100%; height: auto; max-width: 100%; }
+  .say { font-size: 1.15rem; margin: 0; }
+  .say b { font-weight: 700; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab { font: inherit; font-size: 1rem; font-weight: 700; color: var(--fg); background: var(--paper); border: 2px solid var(--line); border-radius: 999px; padding: 6px 16px; cursor: pointer; }
+  .tab:focus-visible { outline: 3px solid var(--prev); outline-offset: 2px; }
+  .tab[aria-pressed="true"] { border-color: var(--c); background: var(--c); color: #1d2b3a; }
+  .tab .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: -1px; border: 2px solid var(--paper); }
+  .grown { border-top: 2px dashed var(--line); padding-top: 20px; color: var(--muted); font-size: 0.95rem; }
+  .grown code { font-family: ui-monospace, Menlo, monospace; background: var(--paper); padding: 1px 5px; border-radius: 4px; color: var(--fg); }
+  .grown ul { margin: 6px 0 0; padding-left: 1.2em; }
+  svg text { font-family: var(--body); fill: var(--ink); }
+  svg .big { font-family: var(--display); }
+  @media (prefers-reduced-motion: no-preference) { .pic path.arc { transition: opacity .25s, stroke-width .25s; } }
+</style>
+
+<div class="wrap">
+
+  <header>
+    <h1>注意力头是什么</h1>
+    <p class="lead">给一句话里的每个词，派一个"找朋友"的小帮手。</p>
+  </header>
+
+  <!-- 1. 一句话 -->
+  <section class="spread">
+    <h2>1. 一句话，一排小朋友</h2>
+    <div class="pic">
+      <svg viewBox="0 0 720 200" role="img" aria-label="一句话被切成六个词，排成一排。'它'这个词头顶冒出问号">
+        <g id="row1"></g>
+        <text class="big" x="360" y="36" text-anchor="middle" font-size="22">小猫追球，它跑得快。</text>
+        <g transform="translate(430 54)">
+          <path d="M0 40 Q0 0 40 0 L120 0 Q160 0 160 40 Q160 80 120 80 L60 80 L35 100 L42 80 L40 80 Q0 80 0 40Z" fill="var(--hit)" stroke="var(--ink)" stroke-width="2"/>
+          <text x="80" y="50" text-anchor="middle" font-size="22" class="big">"它"是谁？</text>
+        </g>
+      </svg>
+    </div>
+    <p class="say">电脑读到 <b>"它"</b> 时犯了难：它到底指 <b>小猫</b> 还是 <b>球</b>？</p>
+  </section>
+
+  <!-- 2. Q K V -->
+  <section class="spread">
+    <h2>2. 每个词带三样东西</h2>
+    <div class="pic">
+      <svg viewBox="0 0 720 300" role="img" aria-label="一个词带着三样东西：一张问题卡、一张名牌、一个背包">
+        <g transform="translate(60 40)">
+          <rect x="0" y="0" width="170" height="200" rx="18" fill="var(--hit)" stroke="var(--ink)" stroke-width="2.5"/>
+          <text class="big" x="85" y="100" text-anchor="middle" font-size="64">它</text>
+          <text x="85" y="150" text-anchor="middle" font-size="18" fill="var(--muted)">一个词</text>
+        </g>
+        <g transform="translate(290 30)">
+          <rect x="0" y="0" width="120" height="70" rx="10" fill="var(--paper)" stroke="var(--prev)" stroke-width="3"/>
+          <text class="big" x="60" y="46" text-anchor="middle" font-size="40" fill="var(--prev)">?</text>
+          <text x="140" y="32" font-size="20" class="big">问题卡</text>
+          <text x="140" y="56" font-size="15" fill="var(--muted)">"我在找谁？"</text>
+        </g>
+        <g transform="translate(290 120)">
+          <rect x="0" y="0" width="120" height="70" rx="10" fill="var(--paper)" stroke="var(--cat)" stroke-width="3"/>
+          <circle cx="24" cy="18" r="6" fill="var(--cat)"/>
+          <rect x="18" y="34" width="84" height="8" rx="4" fill="var(--cat)"/>
+          <rect x="18" y="48" width="56" height="8" rx="4" fill="var(--cat)" opacity=".5"/>
+          <text x="140" y="32" font-size="20" class="big">名牌</text>
+          <text x="140" y="56" font-size="15" fill="var(--muted)">"我是这样的词"</text>
+        </g>
+        <g transform="translate(290 210)">
+          <path d="M20 20 Q20 0 40 0 L80 0 Q100 0 100 20 L108 70 L12 70 Z" fill="var(--paper)" stroke="var(--act)" stroke-width="3"/>
+          <path d="M40 0 Q60 -22 80 0" fill="none" stroke="var(--act)" stroke-width="3"/>
+          <rect x="34" y="34" width="52" height="20" rx="4" fill="var(--act)" opacity=".4"/>
+          <text x="140" y="32" font-size="20" class="big">背包</text>
+          <text x="140" y="56" font-size="15" fill="var(--muted)">"我身上的信息"</text>
+        </g>
+      </svg>
+    </div>
+    <p class="say">每个词都有：一张<b>问题卡</b>、一张<b>名牌</b>、一个装着信息的<b>背包</b>。</p>
+  </section>
+
+  <!-- 3. 对名牌 -->
+  <section class="spread">
+    <h2>3. 拿着问题卡，去对别人的名牌</h2>
+    <div class="pic">
+      <svg viewBox="0 0 720 260" role="img" aria-label="'它'的问题卡和每个词的名牌比对，与'小猫'最配，线最粗">
+        <g id="row3"></g>
+      </svg>
+    </div>
+    <p class="say">哪张名牌和问题卡<b>最配</b>，线就<b>最粗</b>。"它"和"小猫"最配。</p>
+  </section>
+
+  <!-- 4. 拿背包 -->
+  <section class="spread">
+    <h2>4. 线越粗，拿的东西越多</h2>
+    <div class="pic">
+      <svg viewBox="0 0 720 220" role="img" aria-label="'它'从'小猫'的背包拿走很多信息，从'球'的背包拿一点点，合成自己的新认识">
+        <g id="row4"></g>
+      </svg>
+    </div>
+    <p class="say">"它"从小猫的背包里拿<b>一大把</b>，从球的背包里拿<b>一小撮</b>，混在一起。现在"它"知道自己是<b>小猫</b>了。</p>
+    <p class="say">这一整套动作，就叫<b>一个注意力头</b>。</p>
+  </section>
+
+  <!-- 5. 多头 -->
+  <section class="spread">
+    <h2>5. 一个头只会找一种东西，所以派好几个</h2>
+    <div class="tabs" id="tabs">
+      <button class="tab" style="--c: var(--cat)" data-head="0" aria-pressed="true"><span class="dot"></span>找主人头</button>
+      <button class="tab" style="--c: var(--prev)" data-head="1" aria-pressed="false"><span class="dot"></span>看前一个词头</button>
+      <button class="tab" style="--c: var(--act)" data-head="2" aria-pressed="false"><span class="dot"></span>找动作头</button>
+      <button class="tab" style="--c: var(--line)" data-head="all" aria-pressed="false">三个一起</button>
+    </div>
+    <div class="pic">
+      <svg viewBox="0 0 720 260" role="img" aria-label="同一句话，不同的注意力头把'它'连向不同的词">
+        <g id="row5"></g>
+      </svg>
+    </div>
+    <p class="say" id="headSay">这个头专门找"<b>它指谁</b>"：连向小猫。</p>
+  </section>
+
+  <!-- 6. 合起来 -->
+  <section class="spread">
+    <h2>6. 大家把找到的拼在一起</h2>
+    <div class="pic">
+      <svg viewBox="0 0 720 200" role="img" aria-label="三个头各自找到一块信息，拼成一块交给下一层">
+        <g transform="translate(40 40)">
+          <rect x="0" y="0" width="120" height="110" rx="14" fill="var(--cat)" opacity=".9"/>
+          <text x="60" y="48" text-anchor="middle" font-size="18" font-weight="700">它 =</text>
+          <text x="60" y="78" text-anchor="middle" font-size="22" class="big">小猫</text>
+        </g>
+        <g transform="translate(180 40)">
+          <rect x="0" y="0" width="120" height="110" rx="14" fill="var(--prev)" opacity=".9"/>
+          <text x="60" y="48" text-anchor="middle" font-size="18" font-weight="700">前面是</text>
+          <text x="60" y="78" text-anchor="middle" font-size="22" class="big">球</text>
+        </g>
+        <g transform="translate(320 40)">
+          <rect x="0" y="0" width="120" height="110" rx="14" fill="var(--act)" opacity=".9"/>
+          <text x="60" y="48" text-anchor="middle" font-size="18" font-weight="700">在做</text>
+          <text x="60" y="78" text-anchor="middle" font-size="22" class="big">追 / 跑</text>
+        </g>
+        <path d="M455 95 L505 95" stroke="var(--ink)" stroke-width="4" fill="none"/>
+        <path d="M498 85 L510 95 L498 105" stroke="var(--ink)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(530 30)">
+          <rect x="0" y="0" width="150" height="130" rx="16" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>
+          <rect x="12" y="12" width="40" height="106" rx="6" fill="var(--cat)"/>
+          <rect x="55" y="12" width="40" height="106" rx="6" fill="var(--prev)"/>
+          <rect x="98" y="12" width="40" height="106" rx="6" fill="var(--act)"/>
+          <text x="75" y="75" text-anchor="middle" font-size="26" class="big" fill="#1d2b3a">它</text>
+        </g>
+      </svg>
+    </div>
+    <p class="say">每个头看到<b>一个角度</b>，拼起来，"它"这个词就变<b>懂事</b>了。然后交给下一层，再来一遍。</p>
+  </section>
+
+
+  <!-- 7. 给一个头打分 -->
+  <section class="spread">
+    <h2>7. 怎么说一个头"在看上一个词"</h2>
+    <div class="pic">
+      <svg viewBox="0 0 720 470" role="img" aria-label="两个头在同一句话上的注意力权重表。头 A 每行都把 0.9 放在左下方斜线（上一个词）上，头 B 分散。把斜线上的数取平均，头 A 得 0.9，头 B 得 0.1，再填进 层×头 的热力图">
+        <g id="score"></g>
+      </svg>
+    </div>
+    <p class="say">同一句话，每个词都往回看。<b>头 A</b> 每一行都把大部分权重放在<b>斜线</b>（上一个词）上；<b>头 B</b> 到处乱看。</p>
+    <p class="say">把斜线上的数<b>取平均</b>：头 A 得 0.9，头 B 得 0.1。再换几千句话重复，每个头得到<b>一个数</b>，填进"层 × 头"的格子里。颜色最深的格子就是上一个词头。</p>
+  </section>
+  <!-- 大人版 -->
+  <section class="grown">
+    <h2>给大人的一行对照</h2>
+    <ul>
+      <li>问题卡 = <code>Query</code>，名牌 = <code>Key</code>，背包 = <code>Value</code>。三者都是同一个词向量乘不同矩阵得到的。</li>
+      <li>"对名牌"= Q 和每个 K 做点积；"线粗细"= 除以 √d 后做 softmax，得到和为 1 的权重。</li>
+      <li>"拿背包"= 用权重给各词的 V 加权求和，得到这个词的新表示。</li>
+      <li>多头 = 把维度切成 h 份，每份独立做一遍，拼接后再乘一个输出矩阵 W_O。</li>
+      <li>"找主人头""看前一个词头"是教学比喻；真实模型里各头学到什么是训练出来的，要靠探针实验去看。</li>
+    </ul>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  const words = ['小猫', '追', '球', '它', '跑得', '快'];
+  const ME = 3; // index of 它
+  const W = 720, boxW = 92, gap = 20;
+  const startX = (W - (words.length * boxW + (words.length - 1) * gap)) / 2;
+  const xOf = i => startX + i * (boxW + gap);
+
+  function drawRow(g, y, opts) {
+    opts = opts || {};
+    words.forEach((w, i) => {
+      const x = xOf(i);
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', boxW); r.setAttribute('height', 64); r.setAttribute('rx', 14);
+      r.setAttribute('fill', i === ME ? 'var(--hit)' : 'var(--paper)');
+      r.setAttribute('stroke', 'var(--ink)'); r.setAttribute('stroke-width', '2.5');
+      g.appendChild(r);
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', x + boxW / 2); t.setAttribute('y', y + 42); t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', '26'); t.setAttribute('class', 'big'); t.textContent = w;
+      g.appendChild(t);
+      if (opts.tags) {
+        const tag = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        tag.setAttribute('x', x + 16); tag.setAttribute('y', y - 22); tag.setAttribute('width', boxW - 32); tag.setAttribute('height', 14); tag.setAttribute('rx', 5);
+        tag.setAttribute('fill', 'var(--cat)'); tag.setAttribute('opacity', i === ME ? '0' : '1');
+        g.appendChild(tag);
+      }
+    });
+  }
+
+  // arc from 它 to target i, weight 0..1
+  function arc(g, y, i, weight, color, label) {
+    const x1 = xOf(ME) + boxW / 2, x2 = xOf(i) + boxW / 2;
+    const lift = 40 + Math.abs(i - ME) * 30;
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', `M${x1} ${y} Q${(x1 + x2) / 2} ${y - lift} ${x2} ${y}`);
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', color);
+    p.setAttribute('stroke-width', 2 + weight * 14); p.setAttribute('stroke-linecap', 'round');
+    p.setAttribute('opacity', 0.35 + weight * 0.65); p.setAttribute('class', 'arc');
+    g.appendChild(p);
+    if (label) {
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', (x1 + x2) / 2); t.setAttribute('y', y - lift / 2 - 6); t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', '15'); t.setAttribute('font-weight', '700'); t.textContent = label;
+      g.appendChild(t);
+    }
+  }
+
+  // 1. plain row
+  drawRow(document.getElementById('row1'), 110);
+
+  // 3. compare name tags
+  const g3 = document.getElementById('row3');
+  drawRow(g3, 170, { tags: true });
+  const scores = [[0, 0.8, '最配'], [1, 0.1, ''], [2, 0.25, '有点配'], [4, 0.08, ''], [5, 0.05, '']];
+  scores.forEach(([i, w, l]) => arc(g3, 150, i, w, 'var(--cat)', l));
+  const qc = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  qc.setAttribute('x', xOf(ME) + boxW / 2); qc.setAttribute('y', 262); qc.setAttribute('text-anchor', 'middle'); qc.setAttribute('font-size', '15'); qc.setAttribute('fill', 'var(--muted)');
+  qc.textContent = '举着问题卡'; g3.appendChild(qc);
+
+  // 4. take from backpacks
+  const g4 = document.getElementById('row4');
+  drawRow(g4, 130);
+  const take = [[0, 0.8], [2, 0.25]];
+  take.forEach(([i, w]) => {
+    const cx = xOf(i) + boxW / 2, r = 10 + w * 26;
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c.setAttribute('cx', cx); c.setAttribute('cy', 70); c.setAttribute('r', r); c.setAttribute('fill', 'var(--act)'); c.setAttribute('opacity', '.85');
+    g4.appendChild(c);
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', cx); t.setAttribute('y', 30); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', '15'); t.setAttribute('font-weight', '700');
+    t.textContent = w > 0.5 ? '拿一大把' : '拿一小撮'; g4.appendChild(t);
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', `M${cx} ${70 + r} Q${(cx + xOf(ME) + boxW / 2) / 2} 150 ${xOf(ME) + boxW / 2} 130`);
+    p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'var(--act)'); p.setAttribute('stroke-width', 2 + w * 10); p.setAttribute('stroke-dasharray', '6 6'); p.setAttribute('opacity', '.8');
+    g4.appendChild(p);
+  });
+
+  // 5. heads
+  const heads = [
+    { color: 'var(--cat)', arcs: [[0, 0.85], [2, 0.2]], say: '这个头专门找"<b>它指谁</b>"：连向小猫。' },
+    { color: 'var(--prev)', arcs: [[2, 0.9]], say: '这个头只看<b>前一个词</b>：连向球。' },
+    { color: 'var(--act)', arcs: [[1, 0.6], [4, 0.7]], say: '这个头专门找<b>动作</b>：连向追和跑得。' },
+  ];
+  const g5 = document.getElementById('row5');
+  const say = document.getElementById('headSay');
+  function show(which) {
+    g5.innerHTML = '';
+    drawRow(g5, 170);
+    const list = which === 'all' ? [0, 1, 2] : [Number(which)];
+    list.forEach(h => heads[h].arcs.forEach(([i, w]) => arc(g5, 150, i, which === 'all' ? w * 0.6 : w, heads[h].color, '')));
+    say.innerHTML = which === 'all' ? '三个头<b>同时</b>看同一句话，各找各的。' : heads[Number(which)].say;
+  }
+  document.getElementById('tabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab'); if (!b) return;
+    document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', t === b ? 'true' : 'false'));
+    show(b.dataset.head);
+  });
+  show('0');
+
+  // 7. scoring a head
+  (function () {
+    const g = document.getElementById('score');
+    const toks = ['小猫','追','球','它','跑得','快'];
+    const NS = 'http://www.w3.org/2000/svg';
+    const el = (n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
+    const A = [[1],[.1,.9],[.05,.9,.05],[.03,.04,.9,.03],[.02,.03,.03,.9,.02],[.02,.02,.02,.02,.9,.02]];
+    const B = [[1],[.6,.4],[.5,.1,.4],[.45,.1,.1,.35],[.4,.1,.1,.1,.3],[.4,.05,.1,.1,.1,.25]];
+    function matrix(ox, oy, M, title, color) {
+      const cs = 30;
+      g.appendChild(el('text', {x: ox + cs*3.5, y: oy - 34, 'text-anchor':'middle','font-size':'20', class:'big'}, title));
+      toks.forEach((t,j) => g.appendChild(el('text', {x: ox + cs + j*cs + cs/2, y: oy - 10, 'text-anchor':'middle','font-size':'12', fill:'var(--muted)'}, t)));
+      let prevSum = 0;
+      M.forEach((row,i) => {
+        g.appendChild(el('text', {x: ox + cs - 6, y: oy + i*cs + cs/2 + 4, 'text-anchor':'end','font-size':'12', fill:'var(--muted)'}, toks[i]));
+        row.forEach((w,j) => {
+          const isPrev = j === i-1;
+          g.appendChild(el('rect', {x: ox + cs + j*cs, y: oy + i*cs, width: cs-2, height: cs-2, rx: 4, fill: color, 'fill-opacity': (0.08 + w*0.92).toFixed(2), stroke: isPrev ? 'var(--ink)' : 'none', 'stroke-width': 2.5}));
+          g.appendChild(el('text', {x: ox + cs + j*cs + (cs-2)/2, y: oy + i*cs + cs/2 + 4, 'text-anchor':'middle','font-size':'10', fill: w > .5 ? '#fff' : 'var(--ink)'}, w === 1 ? '1' : w.toFixed(2).slice(1)));
+          if (isPrev) prevSum += w;
+        });
+      });
+      const mean = prevSum / (M.length - 1);
+      g.appendChild(el('text', {x: ox + cs*3.5, y: oy + 6*cs + 22, 'text-anchor':'middle','font-size':'13', fill:'var(--muted)'}, '斜线上 5 个数的平均'));
+      g.appendChild(el('text', {x: ox + cs*3.5, y: oy + 6*cs + 56, 'text-anchor':'middle','font-size':'34', class:'big', fill: color}, mean.toFixed(1)));
+      return mean;
+    }
+    matrix(20, 70, A, '头 A', 'var(--cat)');
+    matrix(270, 70, B, '头 B', 'var(--prev)');
+    // arrow
+    g.appendChild(el('path', {d: 'M490 230 L540 230', stroke: 'var(--ink)', 'stroke-width': 4, fill: 'none'}));
+    g.appendChild(el('path', {d: 'M532 220 L545 230 L532 240', stroke: 'var(--ink)', 'stroke-width': 4, fill: 'none', 'stroke-linecap':'round','stroke-linejoin':'round'}));
+    g.appendChild(el('text', {x: 515, y: 212, 'text-anchor':'middle','font-size':'12', fill:'var(--muted)'}, '几千句话'));
+    g.appendChild(el('text', {x: 515, y: 258, 'text-anchor':'middle','font-size':'12', fill:'var(--muted)'}, '再平均'));
+    // heatmap 12x12
+    const hx = 560, hy = 100, c = 12;
+    g.appendChild(el('text', {x: hx + 6*c, y: hy - 30, 'text-anchor':'middle','font-size':'18', class:'big'}, '12 层 × 12 头'));
+    g.appendChild(el('text', {x: hx + 6*c, y: hy - 12, 'text-anchor':'middle','font-size':'11', fill:'var(--muted)'}, '每格一个头（示意）'));
+    let seed = 7; const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let l = 0; l < 12; l++) for (let h = 0; h < 12; h++) {
+      const hot = (l === 4 && h === 11);
+      const v = hot ? 0.9 : 0.02 + rnd() * 0.12;
+      g.appendChild(el('rect', {x: hx + h*c, y: hy + l*c, width: c-1, height: c-1, fill: hot ? 'var(--cat)' : 'var(--prev)', 'fill-opacity': hot ? 1 : (0.1 + v).toFixed(2)}));
+      if (hot) g.appendChild(el('rect', {x: hx + h*c - 2, y: hy + l*c - 2, width: c+3, height: c+3, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2}));
+    }
+    g.appendChild(el('text', {x: hx - 6, y: hy + 8, 'text-anchor':'end','font-size':'10', fill:'var(--muted)'}, '层 0'));
+    g.appendChild(el('text', {x: hx - 6, y: hy + 12*c - 2, 'text-anchor':'end','font-size':'10', fill:'var(--muted)'}, '层 11'));
+    g.appendChild(el('text', {x: hx, y: hy + 12*c + 14, 'font-size':'10', fill:'var(--muted)'}, '头 0'));
+    g.appendChild(el('text', {x: hx + 12*c, y: hy + 12*c + 14, 'text-anchor':'end','font-size':'10', fill:'var(--muted)'}, '头 11'));
+    g.appendChild(el('text', {x: hx + 6*c, y: hy + 12*c + 40, 'text-anchor':'middle','font-size':'13', fill:'var(--cat)', 'font-weight':'700'}, '0.9 的格子 = 上一个词头'));
+    g.appendChild(el('text', {x: hx + 6*c, y: hy + 12*c + 58, 'text-anchor':'middle','font-size':'12', fill:'var(--muted)'}, '其余多在 0.1 以下'));
+  })();
+})();
+</script>
+</body></html>

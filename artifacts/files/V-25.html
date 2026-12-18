@@ -1,0 +1,360 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>PPO 基线图板</title>
+<style>
+/* 版式：一张图一段说明，单栏 */
+:root { --bg: #f6f8fb; --fg: #1a2a3a; --muted: #5f7488; --card: #ffffff; --line: #d3dde7; --accent: #3d7fd9;
+  --body: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0f1d2a; --fg: #e9f1f7; --muted: #93a7ba; --card: #182b3b; --line: #2e4659; --accent: #6ea6f0; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg: #0f1d2a; --fg: #e9f1f7; --muted: #93a7ba; --card: #182b3b; --line: #2e4659; --accent: #6ea6f0; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.65; }
+.wrap { max-width: 760px; margin: 0 auto; padding-inline: 20px; padding-block: 36px 64px; display: grid; gap: 28px; }
+h1 { margin: 0; font-size: 28px; }
+h2 { margin: 0; font-size: 20px; }
+p { margin: 0; color: var(--muted); max-width: 44em; }
+.fig { background: var(--card); border-radius: 16px; padding: 16px; overflow-x: auto; border: 1px solid var(--line); }
+pre.mermaid { margin: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+code { font-size: 0.95em; }
+</style>
+<main class="wrap">
+  <h1>PPO 里的"平时"：基线 V(s) 与 GAE</h1>
+  <p>追问 11.3～11.8 的图，与知识卡 B1 §11.3～§11.8 同一份源码。</p>
+
+  <section>
+    <h2>图 1 · "平时"从哪来，优势怎么算</h2>
+    <div class="fig">
+<pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  S[("采样一条回答<br/>每个位置 t 一个状态 s_t")]:::data
+  V["value head 给出 V(s_t)<br/>= 从这个前缀写完<br/>预期的总 reward"]:::model
+  R{{"实际 reward r_t<br/>LLM：最后一个 token 拿 RM 分<br/>中间 token 只有 KL 项"}}:::loss
+  D["一步差 δ_t<br/>= r_t + γ V(s_t+1) − V(s_t)"]:::data
+  A["GAE：Â_t = Σ (γλ)^l δ_t+l<br/>λ=0.95 在一步 TD 与<br/>全回报之间插值"]:::data
+  P["Â_t 进 L^CLIP<br/>更新策略 π_θ"]:::model
+  T["回报 V_t^targ 进 L^VF<br/>= (V(s_t) − V_t^targ)²<br/>修正「平时」的猜测"]:::loss
+  S --> V --> D
+  S --> R --> D
+  D --> A --> P
+  A --> T
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>λ 的两端</h2>
+    <table>
+      <tr><th>λ</th><th>Â_t 等于</th><th>特点</th></tr>
+      <tr><td>0</td><td>r_t + γV(s_t+1) − V(s_t)</td><td>只信评论员的猜测。方差小，但猜错就有偏</td></tr>
+      <tr><td>0.95（PPO 默认）</td><td>指数加权的折中</td><td>近处信实际分数，远处信猜测</td></tr>
+      <tr><td>1</td><td>实际总回报 − V(s_t)</td><td>不偏，但一条回答只拿一个分，方差大</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>图 2 · PPO 论文里的网络：一个躯干，两个 head</h2>
+    <p>追问 11.4。Atari / MuJoCo 设定，策略与 value 共享参数，所以总目标里要有 c₁、c₂（PPO 论文式 (9)）。value head 就是躯干顶上那一层 d → 1 的线性层，输出一个数：从 s_t 往后预期能拿多少回报。</p>
+    <div class="fig">
+<pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  S[("状态 s_t<br/>Atari：4 帧画面<br/>MuJoCo：关节角速度")]:::data
+  B["共享躯干 trunk<br/>CNN 或 2×64 MLP<br/>输出隐向量 h_t ∈ R^d"]:::model
+  PH["policy head<br/>线性层 d → 动作数<br/>softmax 得 π_θ(a∣s_t)"]:::model
+  VH["value head<br/>线性层 d → 1<br/>得标量 V_θ(s_t)"]:::model
+  A["采样动作 a_t<br/>算概率比 r_t(θ)"]:::data
+  LC{{"L^CLIP(θ)<br/>用 Â_t 加权"}}:::loss
+  LV{{"L^VF = (V − V^targ)²<br/>系数 c₁"}}:::loss
+  H{{"熵奖励 S[π]<br/>系数 c₂"}}:::loss
+  G["一个总损失<br/>一次反传同时更新<br/>trunk + 两个 head"]:::model
+  S --> B
+  B --> PH --> A --> LC
+  B --> VH --> LV
+  PH --> H
+  LC --> G
+  LV --> G
+  H --> G
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>图 3 · RLHF 里的网络：四个 Transformer，value head 长在价值模型上</h2>
+    <p>语言模型场景（Ziegler 2019 → InstructGPT 2022 的结构）。策略与价值不共享躯干：价值模型是单独一份 Transformer，从奖励模型初始化，顶上接 value head；奖励模型与参考模型冻结。虚线框 = 冻结。</p>
+    <div class="fig">
+<pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  X[("prompt + 已生成前缀<br/>token 序列 [B, T]")]:::data
+  P["策略模型 π_θ<br/>Transformer，从 SFT 初始化<br/>可训练"]:::model
+  LMH["LM head<br/>d → 词表大小 V<br/>下一个 token 的分布"]:::model
+  VM["价值模型 V_φ<br/>另一个 Transformer<br/>从 RM 初始化，可训练"]:::model
+  VH["value head<br/>d → 1，每个 token 位置<br/>一个标量 [B, T]"]:::model
+  RM["奖励模型 r_ψ<br/>冻结，末 token 一个分数 [B]"]:::frozen
+  REF["参考模型 π_ref<br/>冻结，算逐 token KL"]:::frozen
+  L{{"Â_t（GAE）进 L^CLIP 更新 θ<br/>V^targ 进 L^VF 更新 φ"}}:::loss
+  X --> P --> LMH --> L
+  X --> VM --> VH --> L
+  X --> RM --> L
+  X --> REF --> L
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>head 的形状记账（LLM 情形）</h2>
+    <table>
+      <tr><th>部件</th><th>输入</th><th>参数</th><th>输出</th><th>训练它的损失</th></tr>
+      <tr><td>LM head（policy head）</td><td>h_t ∈ R^d</td><td>W ∈ R^{d×V}（常与 embedding 绑定）</td><td>logits [B, T, V]</td><td>L^CLIP</td></tr>
+      <tr><td>value head</td><td>h'_t ∈ R^d（价值模型的隐向量）</td><td>w ∈ R^{d×1}</td><td>V [B, T]，每个 token 一个数</td><td>L^VF</td></tr>
+      <tr><td>reward head</td><td>末 token 的 h ∈ R^d</td><td>w ∈ R^{d×1}</td><td>r [B]，整条一个数</td><td>训 RM 时的偏好损失；RL 阶段冻结</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>图 4 · 经典例子 InstructGPT：三步走，PPO 是第三步</h2>
+    <p>追问 11.5。绿色 = 人工数据，橙色 = 模型。前两步各自是普通的监督训练；只有第三步是 RL，而且 PPO 只是第三步里的优化器。</p>
+    <div class="fig">
+<pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  PT[("预训练模型 GPT-3<br/>只会续写")]:::model
+  D1[("人写示范回答<br/>prompt → 理想回答")]:::human
+  S1["第 1 步 SFT<br/>监督微调，交叉熵<br/>得到 SFT 模型"]:::model
+  D2[("人对同一 prompt 的<br/>多条回答排序")]:::human
+  S2["第 2 步 训练奖励模型 RM<br/>从 SFT 初始化，输出一个分<br/>偏好损失（Bradley–Terry）"]:::model
+  S3["第 3 步 PPO<br/>策略从 SFT 初始化<br/>RM 打分 + KL 惩罚，循环更新"]:::model
+  OUT[("InstructGPT<br/>按指令行事的模型")]:::model
+  PT --> S1
+  D1 --> S1
+  S1 --> S2
+  D2 --> S2
+  S1 -->|"策略与参考模型"| S3
+  S2 -->|"冻结的打分器"| S3
+  S3 --> OUT
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>图 5 · 第三步里的一轮 PPO 循环</h2>
+    <p>从抽 prompt 到更新完策略算一轮；每轮用的是模型自己刚生成的回答（on-policy）。四个模型参与：策略（更新）、价值（更新）、奖励（冻结）、参考（冻结）。</p>
+    <div class="fig">
+<pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  P[("抽一批 prompt")]:::data
+  G["策略模型生成回答<br/>逐 token 采样，记下每个 token 的概率"]:::model
+  R{{"奖励模型给整条回答一个分<br/>减去与参考模型的 KL 惩罚<br/>= 这条回答的总 reward"}}:::loss
+  V["价值模型给每个前缀估「平时」<br/>算优势 Â_t（GAE）"]:::data
+  U["PPO 更新：同一批数据跑几个 epoch<br/>概率比裁剪在 1±ε 内<br/>同时更新策略与价值模型"]:::model
+  N["旧策略 ← 新策略<br/>回到抽 prompt"]:::data
+  P --> G --> R --> V --> U --> N
+  N -.->|"重复几千轮"| P
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>图 6 · 逐 token 算了什么，怎么合成一个 loss</h2>
+    <p>追问 11.6。RM 对整条回答只给一个数，落在最后一个 token；KL 项和 value 每个 token 都有。两列逐 token 的项各取平均，再加权相加，就是一次反传的 loss。</p>
+    <div class="fig">
+<pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  TOK[("一条回答的 T 个 token<br/>a_1 … a_T，前缀 s_1 … s_T")]:::data
+  LP["策略：每个 token 的 log π_θ(a_t∣s_t)<br/>参考：每个 token 的 log π_ref(a_t∣s_t)"]:::model
+  KL["逐 token KL 项<br/>k_t = log π_θ − log π_ref<br/>T 个数"]:::data
+  RM["奖励模型只读整条<br/>r_RM 一个数<br/>只加在最后一个 token"]:::frozen
+  R{{"逐 token reward<br/>t 小于 T：r_t = −β·k_t<br/>t = T：r_T = r_RM − β·k_T"}}:::loss
+  V["价值模型：每个前缀 V(s_t)<br/>T 个数，V(s_T+1) = 0"]:::model
+  ADV["δ_t = r_t + γV(s_t+1) − V(s_t)<br/>Â_t = Σ(γλ)^l δ_t+l<br/>V_t^targ = Â_t + V(s_t)"]:::data
+  LC{{"逐 token 策略项<br/>L_t^CLIP = min(ρ_t Â_t, clip(ρ_t)Â_t)<br/>ρ_t = π_θ / π_old"}}:::loss
+  LV{{"逐 token 价值项<br/>L_t^VF = (V(s_t) − V_t^targ)²"}}:::loss
+  TOT["总 loss = −mean_t L_t^CLIP<br/>+ c₁·mean_t L_t^VF<br/>（InstructGPT 再加预训练交叉熵项）"]:::loss
+  TOK --> LP --> KL --> R
+  RM --> R
+  TOK --> V
+  R --> ADV
+  V --> ADV
+  ADV --> LC
+  ADV --> LV
+  LC --> TOT
+  LV --> TOT
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>数值例子：T = 4 个 token</h2>
+    <p>取 β = 0.1、γ = 1、λ = 1（算术简单；PPO 默认 λ = 0.95），第一个 epoch 概率比 ρ_t = 1，c₁ = 0.5。RM 给整条 1.5 分。</p>
+    <table>
+      <tr><th>量</th><th>t=1</th><th>t=2</th><th>t=3</th><th>t=4（末）</th><th>谁算的</th></tr>
+      <tr><td>k_t = log π_θ − log π_ref</td><td>0.20</td><td>0.00</td><td>0.30</td><td>0.10</td><td>策略 + 参考模型</td></tr>
+      <tr><td>RM 分</td><td>—</td><td>—</td><td>—</td><td>1.50</td><td>奖励模型，只一次</td></tr>
+      <tr><td>r_t = −β·k_t（末 token 加 RM 分）</td><td>−0.02</td><td>0.00</td><td>−0.03</td><td>1.49</td><td>合成</td></tr>
+      <tr><td>V(s_t)</td><td>1.00</td><td>1.20</td><td>1.10</td><td>1.30</td><td>价值模型</td></tr>
+      <tr><td>回报 G_t = Σ 之后的 r（γ=1）</td><td>1.44</td><td>1.46</td><td>1.46</td><td>1.49</td><td>合成</td></tr>
+      <tr><td>Â_t = G_t − V(s_t)（λ=1）</td><td>0.44</td><td>0.26</td><td>0.36</td><td>0.19</td><td>合成</td></tr>
+      <tr><td>L_t^CLIP = ρ_t·Â_t（ρ_t = 1）</td><td>0.44</td><td>0.26</td><td>0.36</td><td>0.19</td><td>策略项</td></tr>
+      <tr><td>L_t^VF = (V(s_t) − G_t)²</td><td>0.194</td><td>0.068</td><td>0.130</td><td>0.036</td><td>价值项</td></tr>
+    </table>
+    <p>mean L^CLIP = 0.3125，mean L^VF = 0.1067。总 loss = −0.3125 + 0.5 × 0.1067 = −0.259。反传：策略项的梯度经 ρ_t 推高四个 token 的概率（Â_t 全为正，末 token 推得最轻）；价值项的梯度把四个 V 往各自的 G_t 拉。</p>
+  </section>
+
+  <section>
+    <h2>图 7 · Rollout 与 Update 怎么交替</h2>
+    <p>追问 11.8。一轮 = 一次 rollout + K 个 epoch 的 update。rollout 只前向、不反传；update 阶段不再采样，反复用同一批数据。两段交替的节奏就是 PPO 论文的 Algorithm 1。</p>
+    <div class="fig">
+<pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  F["冻结快照 π_old ← π_θ<br/>同时冻结 value 快照"]:::frozen
+  RO[("Rollout 阶段（只前向，不反传）<br/>用 π_old 生成 N 条回答<br/>记下每个 token 的 log π_old、V_old、reward")]:::data
+  ADV["算一次 Â_t 与 V^targ<br/>整批固定，之后不再改"]:::data
+  E1["Update 阶段：epoch 1<br/>整批切成 minibatch，逐个反传<br/>每步重算 ρ_t = π_θ / π_old"]:::model
+  E2["epoch 2 … K<br/>同一批数据再过 K−1 遍<br/>ρ_t 越来越偏离 1，clip 开始截"]:::model
+  S["K 个 epoch 跑完<br/>π_θ 已走出一段<br/>丢掉整批数据"]:::model
+  F --> RO --> ADV --> E1 --> E2 --> S
+  S -.->|"下一轮：新快照、新采样"| F
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>图 8 · 概率比 ρ_t 的本质：给过期样本重新称重，再把称重限幅</h2>
+    <p>ρ_t = π_θ(a_t∣s_t) / π_old(a_t∣s_t)。它不是一个"额外的技巧"，而是让"用旧样本更新新策略"在数学上成立的那一项；clip 是防止这项失效的保险。</p>
+    <div class="fig">
+<pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  W["想优化的量<br/>J(θ) = E_{a∼π_θ}[Â]<br/>期望在新策略 π_θ 下取"]:::loss
+  P["但手里的样本是 π_old 采的<br/>π_θ 每改一步，样本就过期"]:::data
+  IS["重要性采样<br/>E_{π_θ}[f] = E_{π_old}[ (π_θ/π_old) · f ]<br/>用 ρ_t 给旧样本重新称重"]:::model
+  CPI["代理目标 L^CPI = E_old[ρ_t Â_t]<br/>θ = θ_old 处与 J 同值同梯度<br/>（一阶近似）"]:::model
+  PROB["ρ 远离 1 时近似失效<br/>且少数 ρ 很大的样本主导梯度<br/>方差爆炸 = 一步跨太大"]:::loss
+  CLIP["PPO：把 ρ_t 截在 1±ε<br/>截掉的 token 梯度为 0<br/>= 便宜的信赖域"]:::model
+  W --> P --> IS --> CPI --> PROB --> CLIP
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>ρ_t 在 K 个 epoch 里怎么变（示意）</h2>
+    <table>
+      <tr><th>时刻</th><th>ρ_t</th><th>clip 后的权重（ε = 0.2，Â_t 大于 0）</th><th>梯度</th></tr>
+      <tr><td>rollout 刚结束，epoch 1 第一步</td><td>1.00</td><td>1.00</td><td>= Â_t ∇log π_θ，普通策略梯度</td></tr>
+      <tr><td>epoch 2</td><td>1.12</td><td>1.12</td><td>照常，样本权重略增</td></tr>
+      <tr><td>epoch 3</td><td>1.27</td><td>截到 1.20，min 取 clip 项</td><td>0，这个 token 不再推</td></tr>
+      <tr><td>epoch 3，另一个 token（Â_t 小于 0）</td><td>0.70</td><td>截到 0.80，min 取 clip 项</td><td>0，不再压</td></tr>
+      <tr><td>下一轮 rollout</td><td>重置为 1.00</td><td>—</td><td>新快照，重新开始</td></tr>
+    </table>
+    <p>若 Â_t 大于 0 而 ρ_t 低于 0.8，或 Â_t 小于 0 而 ρ_t 高于 1.2，min 取的是未截的项，梯度照常：clip 只拦"朝有利方向走过头"，不拦"往回走"。</p>
+  </section>
+</main>
+
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+
+</body></html>

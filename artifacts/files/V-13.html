@@ -1,0 +1,224 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Loss 的地板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --paper:#F3F7FC; --grid:#DCE6F2; --ink:#1B2A4A; --soft:#5A6B8C;
+  --card:#FFFFFF; --line:#C9D6E8;
+  --learn:#3B6FE0; --floor:#8C7A5B; --floorbg:#E9E1D2; --bad:#E0484E; --good:#1F9D6B; --hl:#FFE27A;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+    --card:#18223A; --line:#2C3A5A;
+    --learn:#6E9BFF; --floor:#C9B48C; --floorbg:#3A3326; --bad:#FF6B70; --good:#3CCB93; --hl:#6B5A12;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+  --card:#18223A; --line:#2C3A5A;
+  --learn:#6E9BFF; --floor:#C9B48C; --floorbg:#3A3326; --bad:#FF6B70; --good:#3CCB93; --hl:#6B5A12;
+}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC",sans-serif;
+  font-size:17px; line-height:1.6;
+}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:40px 80px;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(34px,7vw,56px)}
+h2{font-size:clamp(24px,4.5vw,34px)}
+.lede{font-size:clamp(18px,3vw,22px);margin:10px 0 0;max-width:34em}
+.mark{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.page{display:flex;flex-direction:column;gap:14px}
+.tag{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.08em;color:var(--soft);text-transform:uppercase}
+.say{margin:0;max-width:36em;font-size:18px}
+.small{font-size:14px;color:var(--soft);margin:0}
+figure{margin:0;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:"Noto Sans SC",system-ui,sans-serif;fill:var(--ink)}
+.mono{font-family:"JetBrains Mono",monospace}
+.knob{display:flex;flex-direction:column;gap:14px}
+.knob label{font-family:"ZCOOL KuaiLe",sans-serif;font-size:22px}
+input[type=range]{width:100%;accent-color:var(--learn);height:28px}
+input[type=range]:focus-visible{outline:3px solid var(--bad);outline-offset:4px;border-radius:6px}
+.stack{display:flex;height:56px;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+.stack>div{display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;transition:flex-basis .25s}
+.stack .f{background:var(--floorbg);color:var(--ink);flex:0 0 auto}
+.stack .r{background:var(--learn);color:var(--card)}
+@media (prefers-reduced-motion:reduce){.stack>div{transition:none}}
+.readout{display:flex;gap:18px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.readout span{font-family:"JetBrains Mono",monospace;font-size:15px}
+.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media (max-width:720px){.timeline{grid-template-columns:1fr 1fr}}
+@media (max-width:420px){.timeline{grid-template-columns:1fr}}
+.stop{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:14px;background:var(--card);border:2px solid var(--line)}
+.stop .yr{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--soft)}
+.stop b{font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;font-size:21px}
+.stop .eq{font-family:"JetBrains Mono",monospace;font-size:14px;color:var(--learn)}
+.stop p{margin:0;font-size:15px}
+.stop.ext{border-style:dashed}
+.traps{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px}
+</style>
+
+<div class="wrap">
+
+<header class="page">
+  <span class="tag">Scaling laws · 不可约项 irreducible loss</span>
+  <h1>Loss 有一块<span class="mark">地板</span>，<br>再大的模型也踩不穿</h1>
+  <p class="lede">loss = <b style="color:var(--learn)">学得掉的</b> + <b style="color:var(--floor)">学不掉的</b>。<br>放大模型只能削掉前一块。</p>
+</header>
+
+<!-- 1. why a floor -->
+<section class="page">
+  <h2>为什么有地板？因为下一个字本来就猜不准</h2>
+  <figure><svg id="blank" viewBox="0 0 760 250" role="img" aria-label="句子我今天中午吃了，后面有很多合理答案，谁也无法确定"></svg></figure>
+  <p class="say">再聪明的人也不知道你中午吃了什么。<br>这种<b>文本本身的随机性</b>，就是地板。</p>
+</section>
+
+<!-- 2. two parts -->
+<section class="page">
+  <h2>把 loss 劈成两半</h2>
+  <figure><svg id="split" viewBox="0 0 760 230" role="img" aria-label="交叉熵等于文本的熵加上模型与真实分布的差距"></svg></figure>
+  <p class="say">左边那块由<b>数据</b>决定，谁来学都一样。<br>右边那块是<b>模型还没学会的</b>，scaling 削的就是它。</p>
+  <p class="small">交叉熵 = 真实分布的熵 H(P) + KL(P ‖ Q)。Henighan 等 2020（OpenAI）用这个读法解释不可约项与可约项。</p>
+</section>
+
+<!-- 3. slider -->
+<section class="page">
+  <h2>拧大模型，看哪一块在缩</h2>
+  <figure class="knob">
+    <label for="n">模型参数：<span id="nv">1 亿</span>（数据按 20 倍配）</label>
+    <input id="n" type="range" min="8" max="13" step="0.25" value="8">
+    <div class="stack" aria-hidden="true"><div class="f" id="fb">地板 1.69</div><div class="r" id="rb"></div></div>
+    <div class="readout"><span>总 loss <b id="tl"></b></span><span style="color:var(--learn)">学得掉 <b id="rl"></b></span><span style="color:var(--floor)">学不掉 1.69</span></div>
+  </figure>
+  <p class="say">蓝色越来越短，米色<b>一动不动</b>。<br>到后来，loss 大部分都是地板。</p>
+  <p class="small">用 Chinchilla 拟合式（DeepMind 2022，非 OpenAI）：L = 1.69 + 406.4/N<sup>0.34</sup> + 410.7/D<sup>0.28</sup>，D = 20N。1.69 只对它的数据集和分词器成立。</p>
+</section>
+
+<!-- 4. extrapolation -->
+<section class="page">
+  <h2>忘了地板，尺子会画穿地面</h2>
+  <figure><svg id="extra" viewBox="0 0 760 340" role="img" aria-label="双对数图：不带地板的直线外推会穿到地板下面，带地板的曲线会弯平"></svg></figure>
+  <p class="say">小模型时地板离得远，看起来是直线。<br>往大处外推：<b style="color:var(--bad)">纯直线</b>会钻到地板下面（不可能），<b style="color:var(--good)">带地板</b>的会弯平。</p>
+  <p class="small">示意数据。要让可约部分在双对数图上是直线，画的应是 L − E，而不是 L。</p>
+</section>
+
+<!-- 5. timeline -->
+<section class="page">
+  <h2>论文们怎么处理这块地板</h2>
+  <div class="timeline">
+    <div class="stop"><span class="yr">2020.01 · OpenAI</span><b>Kaplan</b><span class="eq">L = (N꜀/N)^α</span><p>公式里<b>没有</b>地板。但作者说幂律迟早要停，还推测 loss 约 1.7 附近会碰到语言的熵。</p></div>
+    <div class="stop"><span class="yr">2020.10 · OpenAI</span><b>Henighan</b><span class="eq">L = L∞ + (x₀/x)^α</span><p>把地板写进公式。图像、视频、数学都这样拟合。L∞ = 熵，其余 = KL。</p></div>
+    <div class="stop ext"><span class="yr">2022 · DeepMind（非 OpenAI）</span><b>Chinchilla</b><span class="eq">L = E + A/N^α + B/D^β</span><p>地板 E ≈ 1.69。有了它，才能算出 N 与 D 怎么分钱。</p></div>
+    <div class="stop"><span class="yr">2023 · OpenAI</span><b>GPT-4 报告</b><span class="eq">L(C) = aC^b + c</span><p>带地板项 c 拟合小模型，提前预测 GPT-4 的最终 loss。</p></div>
+  </div>
+  <p class="small">Kaplan 的 1.7 和 Chinchilla 的 1.69 数值接近纯属巧合：数据集和分词器都不同，不能直接比。</p>
+</section>
+
+<!-- 6. traps -->
+<footer class="page">
+  <h2>三个别误会</h2>
+  <ul class="traps">
+    <li><b>地板不是宇宙常数。</b>换数据、换分词器，地板就换。代码数据的地板比闲聊低。</li>
+    <li><b>地板很难量准。</b>它和指数一起拟合，互相拉扯；小范围的数据估出的 E 常常不稳。</li>
+    <li><b>靠近地板 ≠ 没用了。</b>loss 只再降一点点，能力（推理、少犯大错）可能差很多。</li>
+  </ul>
+  <p class="small">系列：Scaling Laws 图画书 → 对数尺度图画书 → 本页。深挖：knowledge/A-pretraining-scaling/scaling-laws.md</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+  const txt=(s,a,p)=>{const e=el("text",a,p);e.textContent=s;return e};
+
+  // 1. fill in the blank
+  const b=document.getElementById("blank");
+  txt("我今天中午吃了",{x:40,y:70,"font-size":34,"font-weight":700},b);
+  el("rect",{x:292,y:34,width:96,height:48,rx:10,fill:"var(--hl)"},b);
+  txt("？",{x:340,y:70,"text-anchor":"middle","font-size":34,"font-weight":700},b);
+  const opts=[["米饭","30%"],["面条","25%"],["饺子","15%"],["沙拉","10%"],["……","20%"]];
+  opts.forEach(([w,p],i)=>{const x=60+i*140;
+    el("path",{d:`M340,86 Q${(340+x+50)/2},120 ${x+50},146`,stroke:"var(--line)","stroke-width":2.5,fill:"none"},b);
+    el("rect",{x,y:148,width:100,height:50,rx:10,fill:"var(--floorbg)",stroke:"var(--floor)","stroke-width":2},b);
+    txt(w,{x:x+50,y:180,"text-anchor":"middle","font-size":20,"font-weight":700},b);
+    txt(p,{x:x+50,y:224,"text-anchor":"middle","font-size":15,class:"mono",style:"fill:var(--soft)"},b);
+  });
+  txt("示意概率",{x:720,y:244,"text-anchor":"end","font-size":13,style:"fill:var(--soft)"},b);
+
+  // 2. split bar
+  const s=document.getElementById("split");
+  txt("模型的 loss（交叉熵）",{x:40,y:36,"font-size":20,"font-weight":700},s);
+  el("rect",{x:40,y:52,width:680,height:60,rx:12,fill:"var(--card)",stroke:"var(--ink)","stroke-width":2.5},s);
+  el("rect",{x:44,y:56,width:380,height:52,rx:9,fill:"var(--floorbg)"},s);
+  el("rect",{x:424,y:56,width:292,height:52,rx:9,fill:"var(--learn)"},s);
+  txt("学不掉",{x:234,y:90,"text-anchor":"middle","font-size":22,"font-weight":700},s);
+  txt("学得掉",{x:570,y:90,"text-anchor":"middle","font-size":22,"font-weight":700,style:"fill:var(--card)"},s);
+  el("path",{d:"M234,118 V140",stroke:"var(--floor)","stroke-width":3},s);
+  el("path",{d:"M570,118 V140",stroke:"var(--learn)","stroke-width":3},s);
+  txt("文本本身的熵",{x:234,y:166,"text-anchor":"middle","font-size":19,"font-weight":700,style:"fill:var(--floor)"},s);
+  txt("不可约项 · E · L∞",{x:234,y:192,"text-anchor":"middle","font-size":15,class:"mono",style:"fill:var(--soft)"},s);
+  txt("模型和真实世界的差距",{x:570,y:166,"text-anchor":"middle","font-size":19,"font-weight":700,style:"fill:var(--learn)"},s);
+  txt("可约项 · KL · 幂律那部分",{x:570,y:192,"text-anchor":"middle","font-size":15,class:"mono",style:"fill:var(--soft)"},s);
+
+  // 3. slider
+  const n=document.getElementById("n"), nv=document.getElementById("nv"), rb=document.getElementById("rb"), fb=document.getElementById("fb"), tl=document.getElementById("tl"), rl=document.getElementById("rl");
+  const E=1.69, Lmax=3.6;
+  const fmt=N=>N>=1e12?(N/1e12).toFixed(N>=1e13?0:1).replace(/\.0$/,"")+" 万亿":N>=1e8?(N/1e8).toFixed(0)+" 亿":N.toString();
+  function upd(){
+    const N=Math.pow(10,+n.value), D=20*N;
+    const red=406.4/Math.pow(N,0.34)+410.7/Math.pow(D,0.28);
+    nv.textContent=fmt(N);
+    fb.style.flexBasis=(E/Lmax*100)+"%";
+    rb.style.flexBasis=(red/Lmax*100)+"%";
+    rb.textContent=red>0.25?"学得掉":"";
+    tl.textContent=(E+red).toFixed(2); rl.textContent=red.toFixed(2);
+  }
+  n.addEventListener("input",upd); upd();
+
+  // 4. extrapolation (illustrative)
+  const x=document.getElementById("extra");
+  const X0=80,X1=720,Y0=280,Y1=30;
+  const cMin=0,cMax=8; // log10 C
+  const Ef=1.7, trueL=lc=>Ef+3.2*Math.pow(10,-0.3*lc);
+  const yLo=Math.log10(1.2), yHi=Math.log10(5.2);
+  const px=lc=>X0+(X1-X0)*(lc-cMin)/(cMax-cMin);
+  const py=L=>Y0-(Y0-Y1)*(Math.log10(L)-yLo)/(yHi-yLo);
+  el("path",{d:`M${X0},${Y1-10} V${Y0} H${X1+10}`,stroke:"var(--soft)","stroke-width":2.5,fill:"none"},x);
+  txt("算力（对数）→",{x:X1+10,y:Y0+30,"text-anchor":"end","font-size":15,style:"fill:var(--soft)"},x);
+  txt("loss（对数）",{x:X0-8,y:Y1-16,"text-anchor":"end","font-size":15,style:"fill:var(--soft)"},x);
+  // floor band
+  el("rect",{x:X0,y:py(Ef),width:X1-X0,height:Y0-py(Ef),fill:"var(--floorbg)",opacity:.8},x);
+  el("line",{x1:X0,y1:py(Ef),x2:X1,y2:py(Ef),stroke:"var(--floor)","stroke-width":3,"stroke-dasharray":"8 6"},x);
+  txt("地板 E",{x:X1-6,y:py(Ef)+24,"text-anchor":"end","font-size":17,"font-weight":700,style:"fill:var(--floor)"},x);
+  // observed small-model points
+  const obs=[0,0.8,1.6,2.4,3.2];
+  // straight fit in log space
+  const xs=obs, ys=obs.map(c=>Math.log10(trueL(c)));
+  const mx=xs.reduce((a,b)=>a+b)/xs.length, my=ys.reduce((a,b)=>a+b)/ys.length;
+  let sxy=0,sxx=0; xs.forEach((v,i)=>{sxy+=(v-mx)*(ys[i]-my); sxx+=(v-mx)*(v-mx)});
+  const slope=sxy/sxx, icpt=my-slope*mx;
+  const fitL=lc=>Math.pow(10,icpt+slope*lc);
+  // clip straight line at yLo
+  let lcEnd=cMax; if(Math.log10(fitL(cMax))<yLo){lcEnd=(yLo-icpt)/slope}
+  el("path",{d:`M${px(0)},${py(fitL(0))} L${px(lcEnd)},${py(fitL(lcEnd))}`,stroke:"var(--bad)","stroke-width":3.5,"stroke-dasharray":"4 8","stroke-linecap":"round",fill:"none"},x);
+  let d=""; for(let i=0;i<=80;i++){const lc=cMin+(cMax-cMin)*i/80; d+=(i?"L":"M")+px(lc).toFixed(1)+","+py(trueL(lc)).toFixed(1)}
+  el("path",{d,stroke:"var(--good)","stroke-width":4,fill:"none","stroke-linecap":"round"},x);
+  obs.forEach(c=>el("circle",{cx:px(c),cy:py(trueL(c)),r:8,fill:"var(--ink)"},x));
+  txt("小模型（真的训了）",{x:px(1.6),y:py(trueL(1.6))-22,"text-anchor":"middle","font-size":16,"font-weight":700},x);
+  txt("纯幂律：穿地板 ✗",{x:px(lcEnd)-6,y:Y0-10,"text-anchor":"end","font-size":16,"font-weight":700,style:"fill:var(--bad)"},x);
+  txt("带地板：弯平 ✓",{x:px(6.8),y:py(trueL(6.8))-16,"text-anchor":"middle","font-size":16,"font-weight":700,style:"fill:var(--good)"},x);
+})();
+</script>
+
+</body></html>

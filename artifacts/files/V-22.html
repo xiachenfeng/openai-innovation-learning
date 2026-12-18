@@ -1,0 +1,398 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>PPO 与 Human Preferences 图板</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+/* 版式：单栏讲义，图在白纸卡片里，说明在旁；沿用本课程图板的既有 token */
+:root{
+  --bg:#F7F5EF; --paper:#FFFFFF; --ink:#1E2229; --muted:#5B6270; --line:#D9D4C7;
+  --accent:#8A5A00; --accent-soft:#FFF4E0; --blue:#3B6BB3; --blue-soft:#EEF3FA;
+  --red:#C0392B; --red-soft:#FDECEC; --green:#2E8B57; --green-soft:#EAF7EE;
+  --serif:"Noto Serif SC",Georgia,serif; --sans:"IBM Plex Sans",-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15181D; --paper:#1D2128; --ink:#E8E6E0; --muted:#A3A9B4; --line:#333944;
+    --accent:#E0A63C; --accent-soft:#2A2416; --blue:#8FB0E6; --blue-soft:#1B2534;
+    --red:#E58A80; --red-soft:#33201F; --green:#7CC79A; --green-soft:#1B2E22;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15181D; --paper:#1D2128; --ink:#E8E6E0; --muted:#A3A9B4; --line:#333944;
+  --accent:#E0A63C; --accent-soft:#2A2416; --blue:#8FB0E6; --blue-soft:#1B2534;
+  --red:#E58A80; --red-soft:#33201F; --green:#7CC79A; --green-soft:#1B2E22;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;padding-inline:16px;padding-block:28px 64px}
+main{max-width:920px;margin:0 auto;display:grid;gap:40px}
+header h1{font-family:var(--serif);font-weight:700;font-size:clamp(1.6rem,3.4vw,2.2rem);margin:0 0 6px;text-wrap:balance}
+header p{color:var(--muted);margin:0;max-width:65ch}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:500}
+section{display:grid;gap:12px;min-width:0}
+section h2{font-family:var(--serif);font-weight:500;font-size:1.25rem;margin:0;text-wrap:balance}
+section h2 span{color:var(--muted);font-family:var(--mono);font-size:.85rem;margin-right:10px}
+.lead{margin:0;max-width:70ch}
+.lead b{font-weight:500}
+.fig{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto}
+.fig pre.mermaid{margin:0;display:flex;justify-content:center}
+.fig .mermaid-diagram svg{max-width:none!important}
+.cap{color:var(--muted);font-size:.85rem;margin:0}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:.8rem;letter-spacing:.04em}
+td.num,th.num{text-align:right}
+code{font-family:var(--mono);font-size:.85em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.8rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.two>*{min-width:0}
+.note{border-left:3px solid var(--accent);padding:8px 14px;background:var(--accent-soft);border-radius:0 6px 6px 0;font-size:.92rem}
+.note.blue{border-color:var(--blue);background:var(--blue-soft)}
+.note.red{border-color:var(--red);background:var(--red-soft)}
+.note.green{border-color:var(--green);background:var(--green-soft)}
+pre.text{font-family:var(--mono);font-size:.82rem;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;margin:0;line-height:1.5}
+a{color:var(--blue)}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">Track B · B1 · 2026-10-15</div>
+  <h1>PPO 与 Learning from Human Preferences（2017）</h1>
+  <p>Deep RL from Human Preferences（Christiano 等，2017-06）与 Proximal Policy Optimization（Schulman 等，2017-07）。本页是这一节讲解用到的全部图，与知识卡 <code>B1-ppo-human-preferences-2017.md</code> 共用同一份 mermaid 源码。</p>
+  <div class="legend">
+    <span><i style="background:#EEF3FA;border-color:#3B6BB3"></i>数据</span>
+    <span><i style="background:#FFF4E0;border-color:#D98E04"></i>可训练模型</span>
+    <span><i style="background:#F2F2F2;border-color:#888;border-style:dashed"></i>冻结 / 旧副本</span>
+    <span><i style="background:#FDECEC;border-color:#C0392B"></i>目标函数</span>
+    <span><i style="background:#EAF7EE;border-color:#2E8B57"></i>人工环节</span>
+  </div>
+</header>
+
+<section id="fig0">
+  <h2><span>图 0</span>主线衔接：为什么从 Track A 跳到 Track B</h2>
+  <p class="lead">A 线终点的 GPT-3 只用 next-token 交叉熵训练，目标是"像语料那样续写"，不是"按用户意图行事"：输出靠 prompt 技巧、会编造、会有害。放大 N 解决不了这件事，<b>要换目标函数</b>。换目标函数的两块地基是 RL 社区 2017 年的两篇论文，所以课程在时间上倒退三年。B 线不是推翻 A 线，而是在 A 线的底座上换目标：策略和 reward model 都从预训练模型初始化。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  A5["Track A 终点：GPT-3（2020），next-token 预训练 + ICL"]:::model
+  GAP{{"留下的瓶颈：目标是模仿语料，不是用户意图；会编造、有害，行为全靠 prompt 技巧"}}:::loss
+  Q["Track B 主线问题：，只会续写的模型如何按意图行事"]:::data
+  B1["B1（2017）：reward 从人的比较里学，PPO 优化策略，在游戏与机器人上"]:::model
+  LM["把 LM 当策略：状态 = 前文；，动作 = 下一个 token；回答 = 轨迹"]:::frozen
+  B2["B2–B3：RM + PPO + KL 用到 LM，策略与 RM 都从预训练模型初始化"]:::model
+  A2["A2 的配方：预训练 + 加头微调，小学习率保护预训练参数"]:::frozen
+  A5 --> GAP --> Q
+  Q -->|"时间倒退三年：，借用 RL 社区现成的两块地基"| B1
+  B1 -->|"需要值得对齐的预训练模型，（2019 年 GPT-2 首次合体）"| LM --> B2
+  A2 -.->|"RM = LM 加标量头，KL 惩罚 = 小 lr 的目标函数版"| B2
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+  </pre></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Track A 的对象</th><th>在 Track B 里变成什么</th><th>哪一节用到</th></tr></thead>
+    <tbody>
+      <tr><td>A1 的目标：最大化 Σ log P(u_i | 前文)，每个数据 token 权重 1</td><td>策略梯度：最大化 E[Â_t · log π_θ(a_t|s_t)]。同一个 log π 的梯度，权重从 1 换成优势。SFT 就是 Â ≡ 1 的策略梯度</td><td>B1 §2.2，B3</td></tr>
+      <tr><td>A1 的 LM head：末位隐状态 → V 维 logits</td><td>策略的动作分布：状态 = prompt 加已生成 token，动作 = 下一个 token，一条回答 = 一条轨迹</td><td>B1 的 π，B2</td></tr>
+      <tr><td>A2 的 fine-tune：预训练 LM 加任务头 W_y，取末位隐状态</td><td>reward model 完全一样：LM head 换成 1 维标量头，取末位；训练信号从标签换成成对比较</td><td>B1 §3.1，B2、B3</td></tr>
+      <tr><td>A2 的小学习率：保护预训练参数</td><td>B2 的 KL 惩罚：同一目的，从"缩小步长"改成"目标函数里加到参考策略的距离"</td><td>B2</td></tr>
+      <tr><td>A3、A5 的 prompt 与 ICL：不改参数调行为</td><td>RLHF 改参数：把"写 prompt 的技巧"训进权重，之后 zero-shot 直接可用</td><td>B3</td></tr>
+      <tr><td>A4 的 scaling：能力随 N 幂律</td><td>对齐与规模是两条轴：1.3B 的 InstructGPT 在人类偏好上胜过 175B GPT-3</td><td>B3</td></tr>
+      <tr><td>A5 的评测：few-shot 基准分数</td><td>人类偏好胜率、RM 分数、与参考策略的 KL；指标换了</td><td>B2、B3</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="fig1">
+  <h2><span>图 1</span>主线因果位置：两个瓶颈，两篇论文，2019 年才合体</h2>
+  <p class="lead">上一代是有明确 reward 的深度 RL。它留下两个互不相干的瓶颈：<b>reward 写不出来</b>（后空翻、按人的方式开车），以及<b>策略优化器难用</b>（策略梯度一批样本只能走一步，TRPO 要解二阶约束问题）。两篇论文各解决一个，相隔一个月，互不引用。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  RL["有明确 reward 的深度 RL，Atari、MuJoCo（2015–16）"]:::data
+  HP["Human Preferences（2017-06），成对比较 → reward model"]:::model
+  PPO["PPO（2017-07），clipped surrogate，一阶"]:::model
+  Z["Fine-Tuning LMs from Human，Preferences（2019）GPT-2 上合体"]:::model
+  LS["Learning to Summarize（2020），RM + PPO + KL"]:::model
+  IG["InstructGPT（2022），SFT → RM → PPO"]:::model
+  RL -->|"reward 写不出来，手写 reward 被钻空子"| HP
+  RL -->|"PG 一批只能走一步，TRPO 二阶、实现复杂"| PPO
+  HP -->|"RM 只在机器人与游戏上验证过"| Z
+  PPO -->|"成为 OpenAI 默认 RL 算法"| Z
+  Z -->|"策略会钻 RM 的空子"| LS
+  LS -->|"GPT-3 不听指令"| IG
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+  </pre></div>
+  <p class="cap">curriculum 的提醒：这两篇都是 2017 年的论文，是整条线的起点，不是 2020。</p>
+</section>
+
+<section id="fig2">
+  <h2><span>图 2</span>偏好学习的闭环：三个异步进程</h2>
+  <p class="lead">把 reward 从"人写"改成"人比"。人只看两段 1～2 秒的视频说哪段好；reward model r̂ 从比较里学；策略只对 r̂ 做普通 RL。三个进程异步跑：轨迹 (1)→(2)，比较 (2)→(3)，r̂ 参数 (3)→(1)。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  PI["进程 1：策略 π(a∣o)，用 RL 最大化 Σ r̂(o_t, a_t)"]:::model
+  TR[("轨迹 τ₁…τᵢ，切成 1～2 秒片段")]:::data
+  SEL["进程 2：选片段对 (σ¹, σ²)，ensemble 预测分歧最大的"]:::data
+  H["人：看两段视频，选更好的 / 一样 / 没法比"]:::human
+  DB[("比较库 D，三元组 (σ¹, σ², μ)")]:::data
+  RM["进程 3：reward model r̂(o, a)，3 个预测器 ensemble"]:::model
+  L{{"交叉熵损失，Bradley–Terry 偏好概率"}}:::loss
+  PI --> TR --> SEL --> H --> DB --> L --> RM
+  RM -->|"r̂ 参数流回策略，reward 归一化到零均值"| PI
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+  </pre></div>
+  <div class="two">
+    <div class="note blue"><b>为什么"比"不"打分"。</b>reward 整体加常数最优策略不变，绝对位置本来就不可辨认；人对绝对分数也不稳定，对"哪段更好"则稳定得多。论文类比 Elo：两段的预测 reward 之差估计的是人选前者的概率。</div>
+    <div class="note red"><b>为什么必须在线。</b>策略一变，轨迹分布就变，r̂ 在没见过的状态上外推出错，策略会专门去钻这些错。所以比较数据不断从当前策略的轨迹里抽，只保留最近 3,000 条标签循环训。这是整条线"reward hacking"的源头，B2 的 KL 惩罚为此而加。</div>
+  </div>
+</section>
+
+<section id="fig3">
+  <h2><span>图 3</span>三个进程的时序：谁等谁</h2>
+  <p class="lead">同一件事换成时序看。关键是没有任何一方在等另一方：策略一直在用当前的 r̂ 训练，人一直在标最新的片段，r̂ 一直在拟合最新的比较库。附录给的节奏：预测器大约每 10 个 RL 步消化 1 条标签。</p>
+  <div class="fig"><pre class="mermaid">
+sequenceDiagram
+  participant P as 进程 1 · 策略 π
+  participant E as 环境
+  participant S as 进程 2 · 选 query
+  participant H as 人
+  participant R as 进程 3 · reward model r̂
+  loop 持续，彼此不等待
+    P->>E: 动作 a_t
+    E-->>P: 观测 o_t（没有真实 reward）
+    P->>R: (o_t, a_t)
+    R-->>P: r̂(o_t, a_t)，归一化后当 reward 用
+    P->>S: 最近的轨迹片段
+    S->>S: 抽 10 倍候选对，按 ensemble 方差挑
+    S->>H: 两段 1～2 秒视频
+    H-->>R: 偏好 μ：选 1 / 选 2 / 一样 / 没法比
+    R->>R: 交叉熵拟合比较库，最近 3,000 条
+  end
+  </pre></div>
+</section>
+
+<section id="fig4">
+  <h2><span>图 4</span>reward model 的损失：Bradley–Terry 作用在 reward 之差上</h2>
+  <p class="lead">假设人偏好某段的概率随该段 reward 之和指数增长，于是两段的比较就是一个二分类，标签是 μ，损失是交叉熵。这条公式在 B3 的 InstructGPT 里原样出现，只是片段换成了回答。</p>
+  <pre class="text">P̂[σ¹ ≻ σ²] = exp(Σ_t r̂(o¹_t, a¹_t)) / ( exp(Σ_t r̂(o¹_t, a¹_t)) + exp(Σ_t r̂(o²_t, a²_t)) )
+            = sigmoid( Σ r̂(σ¹) − Σ r̂(σ²) )
+
+loss(r̂) = − Σ_{(σ¹, σ², μ) ∈ D} [ μ(1)·log P̂[σ¹ ≻ σ²] + μ(2)·log P̂[σ² ≻ σ¹] ]
+
+μ：人选 1 → (1, 0)；选 2 → (0, 1)；"一样好" → (0.5, 0.5)；"没法比" → 丢弃
+纸面例子：Σ r̂(σ¹) = 3.0，Σ r̂(σ²) = 1.0 → P̂ = sigmoid(2) ≈ 0.88；人若选了 σ²，loss = −log(0.12) ≈ 2.1</pre>
+  <div class="tbl"><table>
+    <thead><tr><th>实际训练的三处修正</th><th>做法</th><th>为什么</th></tr></thead>
+    <tbody>
+      <tr><td>ensemble</td><td>3 个预测器，各在 |D| 条有放回重采样上训，各自归一化后平均</td><td>既当 r̂，也用预测分歧来选 query</td></tr>
+      <tr><td>正则</td><td>1/e 的数据留作验证；ℓ2 系数调到验证损失在训练损失的 1.1～1.5 倍；部分域加 dropout</td><td>标签只有几百到几千条，很容易过拟合</td></tr>
+      <tr><td>10% 随机作答</td><td>把 softmax 换成"90% 按式 (1)，10% 均匀随机"的混合</td><td>人的错误率不会随 reward 差距变大而趋于零</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="fig5">
+  <h2><span>图 5</span>PPO 的 clip：只在"改进方向"上截断</h2>
+  <p class="lead">r_t(θ) = π_θ(a_t|s_t) / π_old(a_t|s_t) 是新旧策略在同一动作上的概率比，采样时等于 1。对同一批样本反复优化 r_t·Â_t 会把 r_t 推到很远。PPO 取 <b>min( r_t·Â_t , clip(r_t, 1−ε, 1+ε)·Â_t )</b>，ε = 0.2。</p>
+  <pre class="text">Â_t > 0（好动作）                         Â_t < 0（坏动作）
+目标项 ▲                                   目标项 ▲
+       │        ╱────────  平：梯度 0            │ ────────╲
+       │      ╱                                  │  平：梯度 0 ╲
+       │    ╱  斜：允许提高                        │             ╲  斜：允许降低
+       └──┼────┼────┼──▶ r_t                      └──┼────┼────┼──▶ r_t
+         1−ε   1   1+ε                              1−ε   1   1+ε</pre>
+  <div class="tbl"><table>
+    <thead><tr><th>优势符号</th><th>r_t 的位置</th><th>目标项取值</th><th>梯度</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td>Â &gt; 0</td><td>r ≤ 1+ε</td><td>r·Â</td><td>有</td><td>允许提高概率</td></tr>
+      <tr><td>Â &gt; 0</td><td>r &gt; 1+ε</td><td>(1+ε)·Â，平</td><td>0</td><td>已经提高够了，别再推</td></tr>
+      <tr><td>Â &lt; 0</td><td>r ≥ 1−ε</td><td>r·Â</td><td>有</td><td>允许降低概率</td></tr>
+      <tr><td>Â &lt; 0</td><td>r &lt; 1−ε</td><td>(1−ε)·Â，平</td><td>0</td><td>已经降低够了，别再推</td></tr>
+    </tbody>
+  </table></div>
+  <div class="two">
+    <div class="note"><b>min 的作用。</b>以 Â = +1、r = 0.5 为例：r·Â = 0.5，clip 后 0.8，min 取 0.5，梯度仍在，把好动作的概率拉回去。也就是说 r_t 往<b>错误方向</b>走时从不截断，只在改进方向上封顶。整个目标是原目标的悲观下界。</div>
+    <div class="note red"><b>clip 不是信赖域。</b>r_t 可以越过 1±ε，只是越界后梯度为零；多 epoch 后实际 KL 没有保证。论文另给自适应 KL 惩罚版本：β·KL[π_old, π_θ]，KL 比目标小就 β 折半，比目标大就翻倍。实验里 clip 更好。</div>
+  </div>
+</section>
+
+<section id="fig6">
+  <h2><span>图 6</span>PPO 的训练循环（Algorithm 1）</h2>
+  <p class="lead">与 TRPO 的差别只在"用什么防止一步走太远"：TRPO 是硬约束 KL ≤ δ 加二阶求解；PPO 把约束折进目标，用一阶 Adam，同一批样本做 K 个 epoch。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  OLD["π_old：N 个 actor 各跑 T 步，MuJoCo T=2048，Atari 8×128"]:::frozen
+  BUF[("一批样本 N·T 条，(s_t, a_t, log π_old, r_t)")]:::data
+  ADV["算优势 Â_t，GAE，γ=0.99，λ=0.95"]:::data
+  OBJ{{"L^CLIP − c₁·L^VF + c₂·熵，ε=0.2，Adam 3×10⁻⁴"}}:::loss
+  SGD["K 个 epoch 的 minibatch 更新，MuJoCo K=10，batch 64"]:::model
+  SYNC["θ_old ← θ，丢掉这批样本"]:::frozen
+  OLD --> BUF --> ADV --> OBJ --> SGD --> SYNC
+  SYNC -->|"下一轮"| OLD
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+  </pre></div>
+  <div class="tbl"><table>
+    <thead><tr><th>维度</th><th>vanilla PG</th><th>TRPO</th><th>PPO-clip</th><th>PPO-KL 惩罚</th></tr></thead>
+    <tbody>
+      <tr><td>防止一步过大</td><td>靠小学习率</td><td>硬约束 KL ≤ δ</td><td>截断概率比</td><td>软惩罚 β·KL，β 自适应</td></tr>
+      <tr><td>求解</td><td>一阶</td><td>二阶（共轭梯度 + 线搜索）</td><td>一阶 Adam</td><td>一阶 Adam</td></tr>
+      <tr><td>每批样本</td><td>1 步</td><td>1 步</td><td>K 个 epoch</td><td>K 个 epoch</td></tr>
+      <tr><td>兼容共享网络、dropout</td><td>是</td><td>否</td><td>是</td><td>是</td></tr>
+    </tbody>
+  </table></div>
+  <p class="cap">证据：MuJoCo 7 个环境 100 万步，clip ε=0.2 的归一化平均分最高，无 clip 无惩罚会发散（表 1，小数值待核对）；49 个 Atari 按全程均分领先 A2C 与 ACER，按最后 100 局 ACER 更好（表 2）。</p>
+</section>
+
+<section id="fig7">
+  <h2><span>图 7</span>两个 KL 不是一回事（为 B2 预埋）</h2>
+  <p class="lead">PPO 论文里的 KL 比较的是<b>上一轮</b>的策略，目的是优化稳定；RLHF 里的 KL（B2 起）比较的是<b>训练开始时</b>的参考策略，目的是别偏离语言模型本身、别钻 RM 的空子。两者在 InstructGPT 里同时存在，前者由 clip 承担，后者写进 reward。</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>PPO 论文里的 KL</th><th>RLHF 里的 KL（B2 起）</th></tr></thead>
+    <tbody>
+      <tr><td>比较对象</td><td>π_θ 与上一轮的 π_old</td><td>π_θ 与训练开始时的 π_ref（SFT 模型）</td></tr>
+      <tr><td>目的</td><td>一次更新别走太远</td><td>防止策略钻 RM 的空子、输出变怪</td></tr>
+      <tr><td>生命周期</td><td>每轮重置</td><td>全程固定</td></tr>
+      <tr><td>在 InstructGPT 里</td><td>由 clip 承担，不显式出现</td><td>作为 reward 的一项 −β·log(π_θ/π_ref)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="two">
+    <div class="note green"><b>证据分类。</b>两篇论文的公式、超参、结果是 Public algorithm；"PPO 成为 OpenAI 默认 RL 算法"来自 OpenAI 博客（Public system behavior）；"PPO 后来成为 RLHF 的标准优化器"是从 B2、B3 论文倒推的 Inference。</div>
+    <div class="note blue"><b>数字（偏好论文）。</b>MuJoCo 700 条人类比较接近直接用真实 reward 的 RL；Atari 5,500 条；真人略差于合成 oracle，相当于少 40% 标签；后空翻 900 条、不到一小时；人类反馈覆盖交互的不到 1%。</div>
+  </div>
+</section>
+
+<section id="fig8">
+  <h2><span>图 8</span>追问：next-token 逐字 vs PPO 轨迹级偏好（2026-10-15）</h2>
+  <p class="lead">序列级的是<b>目标</b>：人比较的是两条完整输出，RM 给整条一个分数，"连贯、正确、不冒犯"这类单个 token 不具备的性质得以进入目标函数。但<b>更新仍是逐 token 的</b>：策略梯度 Σ_t Â_t·∇log π(a_t|s_t)，序列级 reward 经 value 与 GAE 摊到每个 token。第三个变化是前缀来源：交叉熵在数据前缀上训，RL 在模型自己写出的前缀上评分。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  subgraph RL[" "]
+    direction TB
+    RLT["PPO + RM（B1 → B2）"]:::label
+    S2[("前缀：模型自己采样，on-policy")]:::data
+    G2["整条回答生成完"]:::model
+    R2{{"RM 给整条一个分数，人比较的是完整输出"}}:::loss
+    C2["value + GAE 把分数摊到每个 token，权重 = 优势 Â_t"]:::data
+    U2["逐 token 更新 log π(a_t∣s_t)"]:::model
+    RLT --> S2
+    S2 --> G2 --> R2 --> C2 --> U2
+  end
+  subgraph CE[" "]
+    direction TB
+    CET["next-token 交叉熵（A1）"]:::label
+    S1[("前缀：数据里的真实前文，teacher forcing")]:::data
+    T1["目标：数据里的下一个 token"]:::data
+    L1{{"每个位置一个交叉熵，权重 = 1"}}:::loss
+    U1["逐 token 更新 log P(u_i∣前文)"]:::model
+    CET --> S1
+    S1 --> T1 --> L1 --> U1
+  end
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+  classDef label fill:none,stroke:none,color:#333,font-weight:bold
+  </pre></div>
+  <div class="two">
+    <div class="note blue"><b>追问 1：PPO 到 LLM 是不是"从机器人跨过来"。</b>跨的不是 PPO，是"把 LM 当策略"：状态 = 前缀；动作 = 一个 token（约 5 万个）；环境转移 = 接上 token（确定性，几乎为空）；reward 只在回答结束时由 RM 给；策略从预训练 LM 初始化而非随机，基本不需要探索。2019 年 Ziegler 等用 GPT-2 首次合体，PPO 本身几乎没改。</div>
+    <div class="note red"><b>预埋。</b>B2 的 KL 惩罚把 token 级的项（log π_θ − log π_ref，逐 token）加回 reward，总 reward = 序列级 RM 分数 + token 级 KL；C1 的 process supervision 把落点推回每一步，是两者之间的中间粒度。</div>
+  </div>
+</section>
+</main>
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+</body></html>

@@ -445,9 +445,9 @@ $$
 | 100 步 val | 2.645 | 3.82 | 14 | |
 | 目标 | 1.5 | 2.16 | 4.5 | 每字符约 2.16 位 |
 
-推论：不同词表的 loss 不能直接比。字符级 1.5 与 GPT-2 BPE 词表（$\ln 50257\approx10.8$ 起步）量纲相同，但每个 token 承载的文本长度不同，比较要换成 bits/byte，理由正是上面的压缩读法。图解页：https://claude.ai/artifact/Psi2yZUrFa4kVJccehLfhh
+推论：不同词表的 loss 不能直接比。字符级 1.5 与 GPT-2 BPE 词表（$\ln 50257\approx10.8$ 起步）量纲相同，但每个 token 承载的文本长度不同，比较要换成 bits/byte，理由正是上面的压缩读法。图解页：[在线](https://claude.ai/artifact/Psi2yZUrFa4kVJccehLfhh) · [本地](../../artifacts/files/V-02.html)
 
-**骰子读法（2026-09-28 ELI5 追问）。** 困惑度 = 模型手里骰子的面数：单个词的等效面数是 $1/p$，整句是各词面数的几何平均（惊讶值 $-\ln p$ 取算术平均再取 $e$ 次方），所以一个押 0.01 的词就能把整句拉高；低 PPL 只说明像训练文本，不等于回答好，RLHF 后 PPL 常升高（见 [[B3-instructgpt-chatgpt]]）。ELI5 图板（含可拖动概率的骰子演示与 E1 / GPT-2 词表尺子）：https://claude.ai/artifact/KYwj7isSTGng4vsLbwBdYz
+**骰子读法（2026-09-28 ELI5 追问）。** 困惑度 = 模型手里骰子的面数：单个词的等效面数是 $1/p$，整句是各词面数的几何平均（惊讶值 $-\ln p$ 取算术平均再取 $e$ 次方），所以一个押 0.01 的词就能把整句拉高；低 PPL 只说明像训练文本，不等于回答好，RLHF 后 PPL 常升高（见 [[B3-instructgpt-chatgpt]]）。ELI5 图板（含可拖动概率的骰子演示与 E1 / GPT-2 词表尺子）：[在线](https://claude.ai/artifact/KYwj7isSTGng4vsLbwBdYz) · [本地](../../artifacts/files/V-01.html)
 ### 11.7 一个 token 的前向计算碰到了模型的每个参数吗（2026-09-28 追问）
 
 分三段看，以 GPT-2 small（$V=50257,\ d=768,\ L=12$）为例：
@@ -458,7 +458,7 @@ $$
 | 位置 embedding $W_p$ | 0.8M | 1 行，其余 1,023 行不碰 |
 | 12 层 block | 85.0M | 全部：每层 $W_Q,W_K,W_V,W_O$、MLP 两个矩阵、两个 LayerNorm 都乘过它 |
 
-结论：embedding 层是查表不是乘法，单 token 只用一行；进入 block 后每个稠密参数都参与；输出层因权重绑定又把整张 $W_e$ 乘一遍。所以一次前向几乎碰到全部 124M 参数，只有位置表的其他行例外。注意力读前面 token 的 K、V，但那些由同一批权重算出，不引入新参数。训练时的对偶说法：参与运算的参数才有梯度；$W_e$ 进门方向只有 batch 里出现过的行有梯度，出门方向 softmax 对全词表求导，所有行都被更新（错误行被压低）。例外：MoE（如 gpt-oss）每层只激活少数专家，"中间碰全部"不成立，见 [[D4-gpt-oss-architecture]]。ELI5 图板：https://claude.ai/artifact/RvHqmEJq4pzTaAbv55BnJ2 。相关：[[A4-scaling-laws]] §11.3 的参数拆账。
+结论：embedding 层是查表不是乘法，单 token 只用一行；进入 block 后每个稠密参数都参与；输出层因权重绑定又把整张 $W_e$ 乘一遍。所以一次前向几乎碰到全部 124M 参数，只有位置表的其他行例外。注意力读前面 token 的 K、V，但那些由同一批权重算出，不引入新参数。训练时的对偶说法：参与运算的参数才有梯度；$W_e$ 进门方向只有 batch 里出现过的行有梯度，出门方向 softmax 对全词表求导，所有行都被更新（错误行被压低）。例外：MoE（如 gpt-oss）每层只激活少数专家，"中间碰全部"不成立，见 [[D4-gpt-oss-architecture]]。ELI5 图板：[在线](https://claude.ai/artifact/RvHqmEJq4pzTaAbv55BnJ2) · [本地](../../artifacts/files/V-03.html) 。相关：[[A4-scaling-laws]] §11.3 的参数拆账。
 
 ### 11.8 一层注意力里 softmax 做几次：$H \times T$（2026-09-28 追问）
 
@@ -472,7 +472,7 @@ $$
 | 每次 softmax 的长度 | $T$（causal 下第 $i$ 行只有 $i$ 个有效项） | $T$ |
 | 打分乘法数 | $H\cdot T^2\cdot D$ | $D$ 只进这里 |
 
-$D$ 决定一格分数（一个 $D$ 维点积）多贵，不改变格数与行数。causal mask 不改变次数，只把第 $i$ 行右侧填 $-\infty$，权重变 0，指数运算总数从 $H T^2$ 降到 $H\,T(T+1)/2$。整模型再乘层数 $L$。推理带 KV cache 时生成第 $t$ 个新 token 只算新增的一行：每层 $H$ 次，每次长 $t$。代码里 `softmax(scores, dim=-1)` 对 `[B, H, T, T]` 只调用一次，内部即 $B\cdot H\cdot T$ 行各做一次。ELI5 图板：https://claude.ai/artifact/99E9zJgrQDsNnMLvgKyoDN 。相关：§11.1 的 head 切分，[[A4-scaling-laws]] 的 FLOPs 记账。
+$D$ 决定一格分数（一个 $D$ 维点积）多贵，不改变格数与行数。causal mask 不改变次数，只把第 $i$ 行右侧填 $-\infty$，权重变 0，指数运算总数从 $H T^2$ 降到 $H\,T(T+1)/2$。整模型再乘层数 $L$。推理带 KV cache 时生成第 $t$ 个新 token 只算新增的一行：每层 $H$ 次，每次长 $t$。代码里 `softmax(scores, dim=-1)` 对 `[B, H, T, T]` 只调用一次，内部即 $B\cdot H\cdot T$ 行各做一次。ELI5 图板：[在线](https://claude.ai/artifact/99E9zJgrQDsNnMLvgKyoDN) · [本地](../../artifacts/files/V-04.html) 。相关：§11.1 的 head 切分，[[A4-scaling-laws]] 的 FLOPs 记账。
 
 ### 11.9 为什么训练用自然对数，写 log 为什么要标底（2026-09-28 追问）
 
@@ -513,7 +513,7 @@ c_proj   : W_O 768 → 768     head 间唯一混合点
 
 代码里没有 head 对象，只有一次 reshape；head 的边界是人为划定的：$W_Q, W_K, W_V$ 的第 $64i \sim 64i+63$ 列加 $W_O$ 的同一段行。理解上常拆成两条通路：$QK$ 通路决定"看谁"（注意力模式），$OV$ 通路决定"看到后往残差流写什么"（提法来自 Anthropic 的 mechanistic interpretability 工作，非 OpenAI，仅作理解框架，不用于推断 OpenAI 内部实现）。
 
-术语注意："Q/K/V 向量"通常指某个 token 在某个 head 下的三个 $d_k$ 维行向量；$Q_i$ 整体是矩阵。ELI5 图板（问题卡/名牌/背包比喻）：https://claude.ai/artifact/Hf8HWThP6TwHa6dDF9g5nu 。相关：§11.1 切分与 $W_O$ 混合，§11.8 softmax 次数。
+术语注意："Q/K/V 向量"通常指某个 token 在某个 head 下的三个 $d_k$ 维行向量；$Q_i$ 整体是矩阵。ELI5 图板（问题卡/名牌/背包比喻）：[在线](https://claude.ai/artifact/Hf8HWThP6TwHa6dDF9g5nu) · [本地](../../artifacts/files/V-05.html) 。相关：§11.1 切分与 $W_O$ 混合，§11.8 softmax 次数。
 
 ### 11.11 解码时"追加一行"追加的是什么：分数、权重与 KV cache（2026-10-11 追问）
 
@@ -588,7 +588,7 @@ step 3           step 4
 次对角线平均 ≈ 0.9            次对角线平均 ≈ 0.1
 ```
 
-   判定用阈值而非 argmax（2026-10-11 追问）：$s_{\ell,h}$ 接近 1（常用 $\ge 0.7$ 或 $0.9$）才算上一个词头，可能有多个，也可能一个都没有；最大值仅 0.3 说明该模型无干净的上一个词头。分数只证明"看哪"，是必要不充分条件，还需第 3 条的敲除验证。图板第 7 幕：https://claude.ai/artifact/Hf8HWThP6TwHa6dDF9g5nu 。方法来自 Clark et al. 2019（BERT）、Voita et al. 2019（头分类与剪枝），induction 头定义来自 Olsson et al. 2022（Anthropic）。均为非 OpenAI，社区用其在 GPT-2 small 上定位了具体 head。
+   判定用阈值而非 argmax（2026-10-11 追问）：$s_{\ell,h}$ 接近 1（常用 $\ge 0.7$ 或 $0.9$）才算上一个词头，可能有多个，也可能一个都没有；最大值仅 0.3 说明该模型无干净的上一个词头。分数只证明"看哪"，是必要不充分条件，还需第 3 条的敲除验证。图板第 7 幕：[在线](https://claude.ai/artifact/Hf8HWThP6TwHa6dDF9g5nu) · [本地](../../artifacts/files/V-05.html) 。方法来自 Clark et al. 2019（BERT）、Voita et al. 2019（头分类与剪枝），induction 头定义来自 Olsson et al. 2022（Anthropic）。均为非 OpenAI，社区用其在 GPT-2 small 上定位了具体 head。
 
 2. **直接从权重算。** GPT-2 用可学绝对位置向量 $p_i$，head 的位置偏好为 $\mathrm{score}(i,j) = p_i W_Q W_K^\top p_j^\top / \sqrt{d_k}$，画成 offset $= i-j$ 的函数，上一个词头在 offset $=1$ 处有尖峰。这是纯参数性质，内容项 $x$ 只在其上叠加。RoPE 模型中相对位置显式，更易计算。
 
@@ -647,7 +647,7 @@ E1 里就一行：`self.lm_head = nn.Linear(cfg.n_embd, cfg.vocab_size, bias=Fal
 
 #### 全模型参数分区图（2026-10-21 追问）
 
-独立图解页：[Decoder 参数分区图](https://claude.ai/artifact/GmGabuBSj1Aca5xJhwQgNy)（V-27）：按数据流画，每个组件一个节点只标"组件 + 参数量"，无参数的计算（mask、softmax、GELU、残差）也作节点；下面卡内的版本是合并后的 ≤10 层账本版。
+独立图解页：[Decoder 参数分区图](https://claude.ai/artifact/GmGabuBSj1Aca5xJhwQgNy) · [本地](../../artifacts/files/V-27.html)（V-27）：按数据流画，每个组件一个节点只标"组件 + 参数量"，无参数的计算（mask、softmax、GELU、残差）也作节点；下面卡内的版本是合并后的 ≤10 层账本版。
 
 GPT-2 small（$V=50{,}257$，$d=768$，$T_{\max}=1024$，$L=12$）的账本，与 [[A4-scaling-laws]] §11.3 的 E1 版本对照。蓝色为词表与位置相关参数，橙色为每层重复的四个权重矩阵（每层 $12d^2$），灰色为 LayerNorm 与 bias 的 $O(d)$ 小量。Kaplan 的非 embedding 参数 $N$ 只数橙色加 ln_f。
 
@@ -692,7 +692,7 @@ flowchart TB
 
 ### 11.15 "I have a" → " cat"：一次 next-token 推理的张量轨迹（2026-10-21 追问）
 
-独立图解页：[Next-token 推理一步](https://claude.ai/artifact/7c9XT52iZQhCDfJiuQsVg3)（V-28）：页面版把数据张量（圆柱）与参数（方框）分成两种实体，参数从侧边接入；卡内下图是合并后的简版。以 GPT-2 small（$d=768$，12 头 × 64，$V=50{,}257$）为例，$T=3$：
+独立图解页：[Next-token 推理一步](https://claude.ai/artifact/7c9XT52iZQhCDfJiuQsVg3) · [本地](../../artifacts/files/V-28.html)（V-28）：页面版把数据张量（圆柱）与参数（方框）分成两种实体，参数从侧边接入；卡内下图是合并后的简版。以 GPT-2 small（$d=768$，12 头 × 64，$V=50{,}257$）为例，$T=3$：
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
@@ -772,13 +772,13 @@ flowchart TB
 
 本卡相关的 Artifact 页面，全表见 [[artifacts]]（私有链接，需登录 claude.ai）。
 
-- [困惑度是几面骰子](https://claude.ai/artifact/KYwj7isSTGng4vsLbwBdYz)（ELI5 图解，2026-09-28）：可拖动概率的骰子演示，E1 / GPT-2 词表尺子。对应 §11.6。
-- [一个 nat 有多惊讶](https://claude.ai/artifact/Psi2yZUrFa4kVJccehLfhh)（ELI5 图解，2026-09-24）：nat / bit / 困惑度三种刻度。对应 §11.6、§11.9。
-- [一个 token 碰到多少参数](https://claude.ai/artifact/RvHqmEJq4pzTaAbv55BnJ2)（ELI5 图解，2026-09-28）：GPT-2 small 按 wte / wpe / 12 层记账。对应 §11.7。
-- [Softmax 数几次](https://claude.ai/artifact/99E9zJgrQDsNnMLvgKyoDN)（ELI5 图解（交互），2026-09-28）：H × T 次；T、H、D 滑块记账。对应 §11.8。
-- [注意力头是什么](https://claude.ai/artifact/Hf8HWThP6TwHa6dDF9g5nu)（ELI5 图解，2026-10-11）：head 与 Q/K/V 的关系。对应 §11.10。
-- [Decoder 参数分区图](https://claude.ai/artifact/GmGabuBSj1Aca5xJhwQgNy)（追问图板，2026-10-21）：GPT-2 small 数据流，每个组件只标名字与参数量，合计 124.4M。对应 §11.14。
-- [Next-token 推理一步](https://claude.ai/artifact/7c9XT52iZQhCDfJiuQsVg3)（追问图板，2026-10-21）："I have a" → " cat" 的张量形状轨迹、因果 mask、KV cache。对应 §11.15。
+- [困惑度是几面骰子](https://claude.ai/artifact/KYwj7isSTGng4vsLbwBdYz) · [本地](../../artifacts/files/V-01.html)（ELI5 图解，2026-09-28）：可拖动概率的骰子演示，E1 / GPT-2 词表尺子。对应 §11.6。
+- [一个 nat 有多惊讶](https://claude.ai/artifact/Psi2yZUrFa4kVJccehLfhh) · [本地](../../artifacts/files/V-02.html)（ELI5 图解，2026-09-24）：nat / bit / 困惑度三种刻度。对应 §11.6、§11.9。
+- [一个 token 碰到多少参数](https://claude.ai/artifact/RvHqmEJq4pzTaAbv55BnJ2) · [本地](../../artifacts/files/V-03.html)（ELI5 图解，2026-09-28）：GPT-2 small 按 wte / wpe / 12 层记账。对应 §11.7。
+- [Softmax 数几次](https://claude.ai/artifact/99E9zJgrQDsNnMLvgKyoDN) · [本地](../../artifacts/files/V-04.html)（ELI5 图解（交互），2026-09-28）：H × T 次；T、H、D 滑块记账。对应 §11.8。
+- [注意力头是什么](https://claude.ai/artifact/Hf8HWThP6TwHa6dDF9g5nu) · [本地](../../artifacts/files/V-05.html)（ELI5 图解，2026-10-11）：head 与 Q/K/V 的关系。对应 §11.10。
+- [Decoder 参数分区图](https://claude.ai/artifact/GmGabuBSj1Aca5xJhwQgNy) · [本地](../../artifacts/files/V-27.html)（追问图板，2026-10-21）：GPT-2 small 数据流，每个组件只标名字与参数量，合计 124.4M。对应 §11.14。
+- [Next-token 推理一步](https://claude.ai/artifact/7c9XT52iZQhCDfJiuQsVg3) · [本地](../../artifacts/files/V-28.html)（追问图板，2026-10-21）："I have a" → " cat" 的张量形状轨迹、因果 mask、KV cache。对应 §11.15。
 
 ## 掌握证据
 

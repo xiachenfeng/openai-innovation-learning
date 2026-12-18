@@ -1,0 +1,485 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GPT-3 In-context Learning 图板</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root{
+  --bg:#F7F5EF; --paper:#FFFFFF; --ink:#1E2229; --muted:#5B6270; --line:#D9D4C7;
+  --accent:#8A5A00; --accent-soft:#FFF4E0; --blue:#3B6BB3; --blue-soft:#EEF3FA;
+  --red:#C0392B; --red-soft:#FDECEC; --green:#2E8B57; --green-soft:#EAF7EE;
+  --serif:"Noto Serif SC",Georgia,serif; --sans:"IBM Plex Sans",-apple-system,Segoe UI,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15181D; --paper:#1D2128; --ink:#E8E6E0; --muted:#A3A9B4; --line:#333944;
+    --accent:#E0A63C; --accent-soft:#2A2416; --blue:#8FB0E6; --blue-soft:#1B2534;
+    --red:#E58A80; --red-soft:#33201F; --green:#7CC79A; --green-soft:#1B2E22;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15181D; --paper:#1D2128; --ink:#E8E6E0; --muted:#A3A9B4; --line:#333944;
+  --accent:#E0A63C; --accent-soft:#2A2416; --blue:#8FB0E6; --blue-soft:#1B2534;
+  --red:#E58A80; --red-soft:#33201F; --green:#7CC79A; --green-soft:#1B2E22;
+  color-scheme:dark;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;padding-inline:16px;padding-block:28px 64px}
+main{max-width:920px;margin:0 auto;display:grid;gap:40px}
+header h1{font-family:var(--serif);font-weight:700;font-size:clamp(1.6rem,3.4vw,2.2rem);margin:0 0 6px;text-wrap:balance}
+header p{color:var(--muted);margin:0;max-width:65ch}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:500}
+section{display:grid;gap:12px}
+section h2{font-family:var(--serif);font-weight:500;font-size:1.25rem;margin:0;text-wrap:balance}
+section h2 span{color:var(--muted);font-family:var(--mono);font-size:.85rem;margin-right:10px}
+.lead{margin:0;max-width:70ch}
+.lead b{font-weight:500}
+.fig{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto}
+.fig pre.mermaid{margin:0;display:flex;justify-content:center}
+.cap{color:var(--muted);font-size:.85rem;margin:0}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--muted);font-size:.8rem;letter-spacing:.04em}
+td.num,th.num{text-align:right}
+code{font-family:var(--mono);font-size:.85em;background:var(--accent-soft);padding:1px 5px;border-radius:3px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.8rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.note{border-left:3px solid var(--accent);padding:8px 14px;background:var(--accent-soft);border-radius:0 6px 6px 0;font-size:.92rem}
+.note.blue{border-color:var(--blue);background:var(--blue-soft)}
+.note.red{border-color:var(--red);background:var(--red-soft)}
+.note.green{border-color:var(--green);background:var(--green-soft)}
+pre.text{font-family:var(--mono);font-size:.82rem;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;margin:0;line-height:1.5}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">Track A · A5 · 2026-09-28</div>
+  <h1>GPT-3 与 In-context Learning</h1>
+  <p>Language Models are Few-Shot Learners（Brown 等，OpenAI，2020）。本页是这一节讲解用到的全部图，与知识卡 <code>gpt-3-in-context-learning.md</code> 共用同一份 mermaid 源码。</p>
+  <div class="legend">
+    <span><i style="background:#EEF3FA;border-color:#3B6BB3"></i>数据 / 文本</span>
+    <span><i style="background:#FFF4E0;border-color:#D98E04"></i>可训练模型</span>
+    <span><i style="background:#F2F2F2;border-color:#888;border-style:dashed"></i>冻结模型</span>
+    <span><i style="background:#FDECEC;border-color:#C0392B"></i>目标函数 / 梯度</span>
+  </div>
+</header>
+
+<section id="fig1">
+  <h2><span>图 1</span>主线因果位置：GPT-3 承接了 GPT-2 与 Scaling Laws 两条边</h2>
+  <p class="lead">A3 留下的瓶颈是 zero-shot 结果不稳定、任务格式全靠 prompt 猜；A4 给出"算力给定时把钱花在参数上"的依据。两条边汇合成 175B 的 GPT-3。它往下又分出三条线：API、InstructGPT、Codex。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  G2["GPT-2（2019）<br/>zero-shot，格式靠猜"]:::model
+  SL["Scaling Laws（2020）<br/>算力给定，模型越大越划算"]:::data
+  G3["GPT-3（2020）<br/>175B，in-context learning"]:::model
+  API["OpenAI API（2020-06）<br/>prompt 成为产品接口"]:::data
+  CX["Codex（2021）<br/>GPT-3 在代码上继续训"]:::model
+  IG["InstructGPT（2022）<br/>让模型听指令"]:::model
+  G2 -->|"zero-shot 不稳定<br/>few-shot 仍需梯度更新"| G3
+  SL -->|"给出 175B 的尺寸依据<br/>训 3000 亿 token 即停"| G3
+  G3 -->|"不训练也能换任务"| API
+  G3 -->|"同一范式换语料"| CX
+  G3 -->|"prompt 要写得巧<br/>会编造、不听指令"| IG
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+</section>
+
+<section id="fig2">
+  <h2><span>图 2</span>论文的 meta-learning 框架：外循环学参数，内循环在上下文里换任务</h2>
+  <p class="lead">论文图 1.1 的意思：预训练语料里天然夹着"同一模式反复出现"的片段。梯度下降跨文档更新 Θ（外循环）；而每一段文本内部，模型要靠前文识别出当前是什么模式并续写（内循环）。<b>ICL 就是内循环能力，它是预训练的副产物，不是单独训出来的。</b></p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  D1[("文档 1<br/>5 + 8 = 13, 7 + 2 = 9, …")]:::data
+  D2[("文档 2<br/>gaot → goat, sakne → snake, …")]:::data
+  D3[("文档 3<br/>thanks → merci, hello → bonjour")]:::data
+  LM["同一个 LM<br/>next-token 预测"]:::model
+  OUT{{"外循环：预训练<br/>跨文档做 SGD，更新 Θ"}}:::loss
+  IN["内循环：一段上下文内<br/>识别模式并续写，Θ 不变"]:::frozen
+  D1 --> LM
+  D2 --> LM
+  D3 --> LM
+  LM -->|"每个 token 的交叉熵"| OUT
+  LM -->|"推理时只剩这一层"| IN
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="cap">论文用"meta-learning"是类比，不是说用了 MAML 一类的算法。训练目标从头到尾只有 next-token 交叉熵。</p>
+</section>
+
+<section id="fig3">
+  <h2><span>图 3</span>few-shot 的一次前向：上下文怎么拼，答案怎么读</h2>
+  <p class="lead">三段材料拼成一段文本：可选的任务描述、K 个从训练集随机抽的示例、要回答的查询。模型参数冻结，做一次前向。答案的读法沿用 A3 的两种：生成式（续写）和打分式（比较候选的概率）。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  DESC[("任务描述（可选）<br/>Translate English to French:")]:::data
+  EX[("K 个示例，随机抽自训练集<br/>sea otter → loutre de mer<br/>… 共 K 行")]:::data
+  Q[("查询<br/>cheese →")]:::data
+  CTX["拼成一段文本，≤ 2048 token<br/>K 由上下文长度决定，10～100"]:::data
+  LM["GPT-3，Θ 冻结<br/>一次前向，无梯度"]:::frozen
+  GEN["生成式读法<br/>beam search 续写，对字符串"]:::data
+  SCORE["打分式读法<br/>比较各候选续写的 log P"]:::data
+  DESC --> CTX
+  EX --> CTX
+  Q --> CTX
+  CTX --> LM
+  LM -->|"翻译、问答、算术"| GEN
+  LM -->|"选择题、分类"| SCORE
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <div class="two">
+    <div class="note blue"><b>三种条件只差 K。</b>zero-shot：K = 0，只有任务描述；one-shot：K = 1；few-shot：K 取 10～100，以塞满 2048 token 为限。三者都不更新参数。论文明确说没有对 GPT-3 做任何 fine-tune。</div>
+    <div class="note"><b>打分式的归一化。</b>候选长度不同时比较每 token 平均 log P；ARC、OpenBookQA、RACE 这类任务改用 P(候选 ∣ 上下文) ÷ P(候选 ∣ "Answer: ")，去掉候选本身常见不常见的影响。</div>
+  </div>
+</section>
+
+<section id="fig4">
+  <h2><span>图 4</span>对照：fine-tune 路径 vs in-context 路径</h2>
+  <p class="lead">课程要求的核心对照。看两件事：<b>参数是否变化</b>，<b>任务信息从哪条路进入模型</b>。fine-tune 把任务写进权重，永久生效；ICL 把任务留在这一次前向的激活值里，前向结束就消失。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  subgraph IC[" "]
+    direction TB
+    ICT["GPT-3 · in-context 路径"]:::label
+    E[("K 个示例 + 查询<br/>都在同一段文本里")]:::data
+    A["注意力把示例中的模式<br/>搬到查询位置：激活值"]:::frozen
+    T2["Θ 不变<br/>任务信息只活在这次前向里"]:::frozen
+    O2["输出 y<br/>下一个查询要重新给示例"]:::data
+    ICT ~~~ E
+    E --> A --> T2 --> O2
+  end
+  subgraph FT[" "]
+    direction TB
+    FTT["GPT-1 · fine-tune 路径"]:::label
+    D[("数千条标注 x → y<br/>分批喂入")]:::data
+    L{{"任务损失 → 梯度"}}:::loss
+    T1["Θ 更新<br/>任务信息写进权重"]:::model
+    O1["输出 y<br/>之后每次推理都直接用"]:::data
+    FTT ~~~ D
+    D --> L --> T1 --> O1
+  end
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef label fill:none,stroke:none,color:#333,font-weight:bold
+  </pre></div>
+  <table>
+    <thead><tr><th>维度</th><th>GPT-1 fine-tune</th><th>GPT-2 zero-shot</th><th>GPT-3 few-shot</th></tr></thead>
+    <tbody>
+      <tr><td>参数是否变化</td><td>全部更新，另加 W_y</td><td>不变</td><td>不变</td></tr>
+      <tr><td>任务信息进入路径</td><td>梯度 → 权重</td><td>任务描述文本 → 激活值</td><td>描述 + 示例文本 → 激活值</td></tr>
+      <tr><td>需要多少标注</td><td>数千～数万</td><td>0</td><td>10～100，且只在推理时用</td></tr>
+      <tr><td>换任务的成本</td><td>重新训练、存一份权重</td><td>改一句 prompt</td><td>改 prompt，多占上下文</td></tr>
+      <tr><td>任务知识保留到下次吗</td><td>是</td><td>否</td><td>否，每次都要重新给示例</td></tr>
+      <tr><td>主要弱点</td><td>过拟合窄分布、每任务一模型</td><td>格式与任务靠猜，不稳定</td><td>上下文长度限制、示例顺序敏感、仍不及 fine-tune SOTA</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="fig5">
+  <h2><span>图 5</span>ICL 是随规模长出来的：few-shot 与 zero-shot 的差距随 N 变宽</h2>
+  <p class="lead">论文图 1.2 把 42 个基准的准确率平均后对参数量作图：三条曲线都随 N 上升，但 few-shot 曲线比 zero-shot 曲线升得更快，差距在 175B 处最大。这就是"能从上下文里学"这件事本身在 scaling。下面是几个能记住具体数字的基准（175B，凭记忆，待核对）。</p>
+  <table>
+    <thead><tr><th>基准</th><th class="num">zero-shot</th><th class="num">one-shot</th><th class="num">few-shot</th><th>对照</th></tr></thead>
+    <tbody>
+      <tr><td>LAMBADA（补最后一个词，acc）</td><td class="num">76.2</td><td class="num">72.5</td><td class="num">86.4</td><td>此前 SOTA 68.0；few-shot 的示例告诉模型"只填一个词"，修正的是格式</td></tr>
+      <tr><td>TriviaQA（闭卷问答）</td><td class="num">64.3</td><td class="num">68.0</td><td class="num">71.2</td><td>超过当时 fine-tune 的开放域 SOTA</td></tr>
+      <tr><td>SuperGLUE 平均</td><td class="num">—</td><td class="num">—</td><td class="num">71.8</td><td>fine-tune 的 BERT-Large 69.0，fine-tune SOTA 89.0</td></tr>
+      <tr><td>两位数加法（合成）</td><td class="num">—</td><td class="num">—</td><td class="num">100</td><td>三位数加法 80.4，四位数 25.5，五位数 9.3；13B 以下大幅下降</td></tr>
+      <tr><td>Word in Context（WiC）</td><td class="num">—</td><td class="num">—</td><td class="num">49.4</td><td>低于随机 50，论文自列的失败案例</td></tr>
+    </tbody>
+  </table>
+  <div class="two">
+    <div class="note green"><b>什么算证据。</b>8 个尺寸（125M → 175B）同一套评测，差距随尺寸单调变宽，才能说"ICL 随规模增强"。只有 175B 一个点，只能说"175B 能做 few-shot"，说不了趋势。</div>
+    <div class="note red"><b>论文自己的保留意见。</b>few-shot 到底是在推理时"学会"新任务，还是只是从上下文"认出"预训练里见过的任务？论文承认区分不了（§5 Limitations）。这是 Inference 级别，不能写成结论。</div>
+  </div>
+</section>
+
+<section id="fig6">
+  <h2><span>图 6</span>系统实现：8 个尺寸、5 个数据源、3000 亿 token</h2>
+  <p class="lead">架构与 GPT-2 相同（pre-LN、修改过的初始化、可逆分词），只把注意力改成 dense 与 locally banded sparse 交替（来自 Sparse Transformer）。数据按质量加权采样，高质量的小语料被看多遍，Common Crawl 不到一遍。</p>
+  <div class="two">
+    <table>
+      <thead><tr><th>模型</th><th class="num">层数</th><th class="num">d_model</th><th class="num">头数</th></tr></thead>
+      <tbody>
+        <tr><td>125M</td><td class="num">12</td><td class="num">768</td><td class="num">12</td></tr>
+        <tr><td>350M</td><td class="num">24</td><td class="num">1024</td><td class="num">16</td></tr>
+        <tr><td>760M</td><td class="num">24</td><td class="num">1536</td><td class="num">16</td></tr>
+        <tr><td>1.3B</td><td class="num">24</td><td class="num">2048</td><td class="num">24</td></tr>
+        <tr><td>2.7B</td><td class="num">32</td><td class="num">2560</td><td class="num">32</td></tr>
+        <tr><td>6.7B</td><td class="num">32</td><td class="num">4096</td><td class="num">32</td></tr>
+        <tr><td>13B</td><td class="num">40</td><td class="num">5140</td><td class="num">40</td></tr>
+        <tr><td>175B</td><td class="num">96</td><td class="num">12288</td><td class="num">96</td></tr>
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th>数据源</th><th class="num">token 数</th><th class="num">采样权重</th><th class="num">训练中过几遍</th></tr></thead>
+      <tbody>
+        <tr><td>Common Crawl（过滤后）</td><td class="num">4100 亿</td><td class="num">60%</td><td class="num">0.44</td></tr>
+        <tr><td>WebText2</td><td class="num">190 亿</td><td class="num">22%</td><td class="num">2.9</td></tr>
+        <tr><td>Books1</td><td class="num">120 亿</td><td class="num">8%</td><td class="num">1.9</td></tr>
+        <tr><td>Books2</td><td class="num">550 亿</td><td class="num">8%</td><td class="num">0.43</td></tr>
+        <tr><td>Wikipedia</td><td class="num">30 亿</td><td class="num">3%</td><td class="num">3.4</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="cap">所有模型都训 3000 亿 token；175B 的算力约 3.14×10²³ FLOPs（3640 PF-days），上下文 2048，batch 320 万 token。按 A4 的 6·N·D 验算：6 × 1.75×10¹¹ × 3×10¹¹ = 3.15×10²³，对得上。按 Chinchilla 标准这是"大模型、少数据"，正是 Kaplan 分配的产物。</p>
+</section>
+
+<section id="fig7">
+  <h2><span>图 7</span>E3 探针设计：把图 5 缩到 GPT-2 四个尺寸上</h2>
+  <p class="lead">GPT-2 四个开源尺寸（124M → 1.5B）就是 GPT-3 表里的前四行。E3 在 SST-2 情感分类上跑 zero / 1 / 4 / 8-shot，用打分式读法（比较 " positive" 与 " negative" 两个 token 的 logit），每个 K 换 5 组随机示例，看两件事：差距是否随尺寸变宽；示例带来的差值是否超过换示例的噪声。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  TR[("SST-2 训练集<br/>抽 K 条示例，seed 决定")]:::data
+  VA[("SST-2 验证集<br/>固定 200 条查询")]:::data
+  P["prompt = K 条 Review/Sentiment<br/>+ 查询 Review，以 Sentiment: 结尾"]:::data
+  M["GPT-2 四个尺寸，冻结<br/>124M / 355M / 774M / 1.5B"]:::frozen
+  R["末位 logit 比较<br/>' positive' vs ' negative'"]:::data
+  CSV[("e3_icl.csv<br/>model × K × seed → acc")]:::data
+  SUM["汇总：均值 ± 标准差<br/>差距 vs 噪声"]:::loss
+  TR --> P
+  VA --> P
+  P --> M --> R --> CSV --> SUM
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <pre class="text">Review: a gorgeous, witty, seductive movie.
+Sentiment: positive
+
+Review: the plot is nothing more than an excuse for the endless action.
+Sentiment: negative
+
+Review: an utterly compelling look at a family in crisis.
+Sentiment:</pre>
+  <p class="cap">上面是一条 2-shot prompt 的样子。模型只需给出下一个 token；我们不生成，只读两个候选 token 的 logit。可选的第二个任务是两位数加法（生成式读法），预期在 GPT-2 尺寸上接近 0，对应图 5 里"13B 以下大幅下降"。</p>
+</section>
+
+<section id="fig8">
+  <h2><span>图 8</span>追问：示例是靠注意力"激活输出范式"吗（2026-10-01）</h2>
+  <p class="lead">通道层是架构事实：唯一跨位置搬信息的操作是注意力加权求和，示例只能通过它影响查询位置。内容层是三个假设，证据强弱不同；论文自己的立场是"分不清学还是认"，<b>不能把任何一个写成"ICL 的机制"</b>。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  EX[("示例 token 位置<br/>每层算出 K、V")]:::data
+  Q[("查询位置<br/>算出 Q")]:::data
+  ATT["注意力：Q·Kᵀ 选位置<br/>att @ V 搬信息（A1 步 7）"]:::frozen
+  RES["查询位置的残差流被改写<br/>逐层累积，再过 MLP"]:::frozen
+  LOG["末位 logits 改变<br/>参数全程不变"]:::data
+  H1["假设 1：定格式、定答案空间<br/>论文明确，证据最强"]:::data
+  H2["假设 2：认出预训练见过的任务<br/>论文自己的保留意见"]:::data
+  H3["假设 3：前向里学新映射<br/>论文分不清，非 OpenAI 有 toy 证据"]:::data
+  EX --> ATT
+  Q --> ATT
+  ATT --> RES --> LOG
+  LOG -.-> H1
+  LOG -.-> H2
+  LOG -.-> H3
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <div class="two">
+    <div class="note green"><b>假设 1 的证据。</b>LAMBADA zero-shot 76.2 → few-shot 86.4，论文归因于示例告诉模型"只填一个词、填完就停"。这是格式，不是新知识。</div>
+    <div class="note blue"><b>非 OpenAI 参考。</b>Anthropic 2022 的 induction heads：小模型里"找当前 token 上次出现的位置、抄它后面的东西"的注意力头，是"示例交叉"最具体的电路。Min 等 2022：示例标签随机打乱，few-shot 准确率掉得很少。两者都不能推到 GPT-3 内部。</div>
+  </div>
+  <p class="cap">E3 可测：加一组"示例标签随机打乱"的 K = 8 对照。准确率接近正常示例，说明 GPT-2 尺寸上示例主要激活格式；掉到 zero-shot 水平，说明标签映射被用到。</p>
+</section>
+
+<section id="fig9">
+  <h2><span>图 9</span>追问：学习率为何随尺寸递减、batch 为何递增（2026-10-11）</h2>
+  <p class="lead">两条规律方向相反，原因也不同。batch 跟着"该模型最终能到的 loss"走（临界 batch，OpenAI 两篇公开论文）；lr 跟着宽度走（Adam 一步对激活值的扰动随 d 增大，一般理论加 µP 事后解释）。GPT-3 论文只给数值并说沿用 Kaplan，<b>没有解释原因</b>。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  N["模型更大"]:::model
+  L["最终 loss 更低"]:::data
+  NS["梯度噪声尺度更大<br/>McCandlish 2018"]:::data
+  BC["临界 batch 更大<br/>B_crit ∝ L^(−1/0.21)"]:::data
+  B["batch 增大<br/>50 万 → 320 万 token"]:::loss
+  W["宽度 d 更大<br/>768 → 12288"]:::data
+  DY["Adam 一步对激活值的扰动<br/>Δy ∼ lr · d"]:::data
+  LR["lr 减小<br/>6×10⁻⁴ → 0.6×10⁻⁴"]:::loss
+  N --> L --> NS --> BC --> B
+  N --> W --> DY --> LR
+  B -.->|"按 SGD 规则本应让 lr 变大<br/>被宽度效应压过"| LR
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <table>
+    <thead><tr><th>模型</th><th class="num">d_model</th><th class="num">batch（token）</th><th class="num">峰值 lr</th><th class="num">步数 ≈ 3000 亿 ÷ batch</th></tr></thead>
+    <tbody>
+      <tr><td>125M</td><td class="num">768</td><td class="num">50 万</td><td class="num">6.0×10⁻⁴</td><td class="num">60 万</td></tr>
+      <tr><td>1.3B</td><td class="num">2048</td><td class="num">100 万</td><td class="num">2.0×10⁻⁴</td><td class="num">30 万</td></tr>
+      <tr><td>13B</td><td class="num">5140</td><td class="num">200 万</td><td class="num">1.0×10⁻⁴</td><td class="num">15 万</td></tr>
+      <tr><td>175B</td><td class="num">12288</td><td class="num">320 万</td><td class="num">0.6×10⁻⁴</td><td class="num">9.4 万</td></tr>
+    </tbody>
+  </table>
+  <p class="cap">大模型每步看的 token 多 6.4 倍、步长小 10 倍、总步数少 6.4 倍：靠"每步更准、步数更少"而非"每步更大"达到低 loss。E2 四个尺寸共用 lr 3×10⁻⁴、batch 64，把两条规律都忽略了。</p>
+</section>
+
+<section id="fig10">
+  <h2><span>图 10</span>追问：联网搜索的 chat 应用是不是在做 ICL（2026-10-11）</h2>
+  <p class="lead">通道上是同一条：检索片段和 few-shot 示例一样作为 token 进上下文，靠注意力被读取，参数不变，前向结束就丢弃。术语上通常不叫 ICL 而叫 retrieval-augmented / grounded generation：ICL 的上下文放<b>任务示范</b>，检索放<b>证据</b>。</p>
+  <div class="fig"><pre class="mermaid">
+sequenceDiagram
+  participant U as 用户
+  participant M as 模型（Θ 冻结）
+  participant S as 搜索工具
+  U->>M: 问题
+  M->>S: 搜索调用（模型生成的 query）
+  S-->>M: 结果片段写回上下文
+  Note over M: 每个 token 都对<br/>检索片段做注意力<br/>推理模型先生成梳理 token
+  M-->>U: 带引用的回答
+  Note over M: 前向结束，片段丢弃<br/>参数未变
+  </pre></div>
+  <table>
+    <thead><tr><th>维度</th><th>GPT-3 few-shot</th><th>联网 chat</th></tr></thead>
+    <tbody>
+      <tr><td>上下文内容</td><td>任务示范（x → y 对）</td><td>证据片段</td></tr>
+      <tr><td>谁组装上下文</td><td>用户手写 prompt</td><td>模型自己发搜索调用，系统把结果写回（tool calling，Track D）</td></tr>
+      <tr><td>能力来源</td><td>预训练副产物</td><td>SFT / RL 后训练，学会用检索结果并引用</td></tr>
+      <tr><td>"梳理"在哪</td><td>隐式，在激活值里</td><td>无推理阶段时同样隐式；推理模型先生成中间 token 显式梳理（Track C）</td></tr>
+    </tbody>
+  </table>
+  <div class="two">
+    <div class="note blue"><b>OpenAI 公开脉络（Public system behavior）。</b>WebGPT 2021：GPT-3 微调后操作文本浏览器，引文进上下文后写带引用的答案；ChatGPT search 与 Responses API 的 web_search 工具：结果作为工具输出进上下文；Deep Research 2025：多步检索与推理交替。排序、截断、重排的内部实现 Unknown。</div>
+    <div class="note red"><b>仍会出错。</b>模型可能忽略或误读片段，引用不等于正确；长上下文中间位置利用率低（"lost in the middle"，非 OpenAI，Liu 等 2023）。知识分两处：参数内（预训练，有截止日期）与上下文内（检索，新鲜但只活在这次前向里）。</div>
+  </div>
+</section>
+
+<section id="fig11">
+  <h2><span>图 11</span>追问：结构相同的三代 GPT 为何本领不同（2026-10-11）</h2>
+  <p class="lead">本领 = <b>学到的分布精度 × 读出方式</b>。三代目标都是 next-token，学的都是同一个分布；数据广度决定能学到哪些任务，规模决定学得多准，读出方式从改权重变成写文本。"新本领"多半在前一代已萌芽，规模让它跨过可用门槛。</p>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  ARCH["同一结构 + 同一目标<br/>decoder，next-token"]:::model
+  DATA[("数据广度<br/>小说 → 网页 → CC+书+Wiki")]:::data
+  SCALE["规模 N、D、C<br/>1 亿 → 15 亿 → 1750 亿"]:::data
+  DIST["学到的东西：<br/>P(下一个 token ∣ 前文) 的精度"]:::loss
+  READ["读出方式<br/>fine-tune → prompt → 示例"]:::frozen
+  CAP["表现出的本领<br/>微调任务 → zero-shot → few-shot"]:::data
+  ARCH --> DIST
+  DATA -->|"决定能学到哪些任务"| DIST
+  SCALE -->|"决定学得多准（幂律）"| DIST
+  DIST -->|"精度够了才读得出"| READ
+  READ --> CAP
+  DIST -.->|"阈值指标让平滑变陡（Inference）"| CAP
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <table>
+    <thead><tr><th></th><th>GPT-1（2018）</th><th>GPT-2（2019）</th><th>GPT-3（2020）</th></tr></thead>
+    <tbody>
+      <tr><td>参数</td><td>1.17 亿</td><td>15 亿</td><td>1750 亿</td></tr>
+      <tr><td>数据</td><td>BooksCorpus，约 7000 本小说</td><td>WebText，800 万网页 40GB</td><td>过滤 CC + 书 + Wiki，3000 亿 token</td></tr>
+      <tr><td>数据里天然含的"任务"</td><td>叙事、对话</td><td>问答、翻译对、"TL;DR:"摘要</td><td>以上全部，更广</td></tr>
+      <tr><td>读出方式</td><td>fine-tune，任务写进权重</td><td>任务描述写进文本</td><td>示例写进文本</td></tr>
+      <tr><td>前一代已有的萌芽</td><td>—</td><td>GPT-1 论文 §5 的 zero-shot 实验随预训练上升</td><td>GPT-2 尺寸上 few-shot 弱但存在（E3 所测）</td></tr>
+    </tbody>
+  </table>
+  <div class="two">
+    <div class="note green"><b>公开证据到哪一层。</b>只到现象：loss 平滑（Kaplan）、平均分数平滑（GPT-3 图 1.2）、个别任务陡变（两位数加法）、先降后升（GPT-4 报告 hindsight neglect）。</div>
+    <div class="note red"><b>解释都是 Inference。</b>容量分配（稀疏规律要等容量富余；induction head 至少两层）；指标非线性（精确匹配是阈值函数，Schaeffer 等 2023，非 OpenAI）；上下文长度决定 K 上限。pre-LN、初始化、稀疏注意力是训得稳的工程条件，不是本领来源。</div>
+  </div>
+</section>
+</main>
+
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+
+</body></html>

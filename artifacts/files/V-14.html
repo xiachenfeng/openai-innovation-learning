@@ -1,0 +1,227 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>临界 Batch 图画书</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --paper:#F3F7FC; --grid:#DCE6F2; --ink:#1B2A4A; --soft:#5A6B8C;
+  --card:#FFFFFF; --line:#C9D6E8;
+  --step:#3B6FE0; --sample:#E08A1E; --good:#1F9D6B; --bad:#E0484E; --hill:#D9E8D6; --hl:#FFE27A;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+    --card:#18223A; --line:#2C3A5A;
+    --step:#6E9BFF; --sample:#F2A94A; --good:#3CCB93; --bad:#FF6B70; --hill:#20362B; --hl:#6B5A12;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+  --card:#18223A; --line:#2C3A5A;
+  --step:#6E9BFF; --sample:#F2A94A; --good:#3CCB93; --bad:#FF6B70; --hill:#20362B; --hl:#6B5A12;
+}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC",sans-serif;
+  font-size:17px; line-height:1.6;
+}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:40px 80px;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(34px,7vw,56px)}
+h2{font-size:clamp(24px,4.5vw,34px)}
+.lede{font-size:clamp(18px,3vw,22px);margin:10px 0 0;max-width:34em}
+.mark{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.page{display:flex;flex-direction:column;gap:14px}
+.tag{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.08em;color:var(--soft);text-transform:uppercase}
+.say{margin:0;max-width:36em;font-size:18px}
+.small{font-size:14px;color:var(--soft);margin:0}
+figure{margin:0;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:"Noto Sans SC",system-ui,sans-serif;fill:var(--ink)}
+.mono{font-family:"JetBrains Mono",monospace}
+.twin{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.twin{grid-template-columns:1fr}}
+.cap{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-size:20px;text-align:center;margin:6px 0 0}
+.knob{display:flex;flex-direction:column;gap:14px}
+.knob label{font-family:"ZCOOL KuaiLe",sans-serif;font-size:22px}
+input[type=range]{width:100%;accent-color:var(--step);height:28px}
+input[type=range]:focus-visible{outline:3px solid var(--bad);outline-offset:4px;border-radius:6px}
+.meter{display:grid;grid-template-columns:auto 1fr auto;gap:10px 12px;align-items:center;font-variant-numeric:tabular-nums}
+.bar{height:26px;border-radius:13px;background:var(--grid);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:13px;transition:width .2s}
+.num{font-family:"JetBrains Mono",monospace;font-size:15px;min-width:6.5em;text-align:right}
+.zone{font-family:"ZCOOL KuaiLe",sans-serif;font-size:22px;padding:8px 14px;border-radius:12px;background:var(--paper);border:2px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+</style>
+
+<div class="wrap">
+
+<header class="page">
+  <span class="tag">McCandlish 2018 · Kaplan 2020 · OpenAI</span>
+  <h1>临界 batch：<br>问多少人，<span class="mark">就够了</span></h1>
+  <p class="lede">大雾里下山。每走一步前，先问几个路人“哪边是下坡”。<br>batch = 每步问多少人。</p>
+</header>
+
+<!-- 1. zigzag vs straight -->
+<section class="page">
+  <h2>问得少，路是歪的</h2>
+  <div class="twin">
+    <figure><svg id="few" viewBox="0 0 340 280" role="img" aria-label="每步只问两个人，路线歪歪扭扭，走很多步"></svg><p class="cap">问 2 个人：歪来歪去，步数多</p></figure>
+    <figure><svg id="many" viewBox="0 0 340 280" role="img" aria-label="每步问很多人，路线笔直，步数少"></svg><p class="cap">问 200 个人：笔直，步数少</p></figure>
+  </div>
+  <p class="say">每个路人的答案都有点偏（一个样本的梯度有噪声）。<br>问的人越多，平均下来的方向<b>越准</b>，一步就敢迈得<b>越大</b>。</p>
+</section>
+
+<!-- 2. arrows -->
+<section class="page">
+  <h2>但准到一定程度，再多问也没用</h2>
+  <figure><svg id="cones" viewBox="0 0 760 250" role="img" aria-label="问的人从 1 到 1000，方向扇形越来越窄，到临界点后几乎不再变窄"></svg></figure>
+  <p class="say">人数翻倍 → 扇形变窄 → 步数减半。这段叫<b style="color:var(--good)">完美缩放区</b>。<br>过了<span class="mark">临界点</span>，方向已经够准；再加人，一步也迈不了更远，<b style="color:var(--bad)">白白多花钱</b>。</p>
+</section>
+
+<!-- 3. slider -->
+<section class="page">
+  <h2>拧一拧：时间和花费的跷跷板</h2>
+  <figure class="knob">
+    <label for="b">batch = 临界值 × <span id="bx">1</span></label>
+    <input id="b" type="range" min="-4" max="4" step="1" value="0">
+    <div class="meter">
+      <span>步数（时间）</span><div class="bar"><i id="sb" style="background:var(--step)"></i></div><span class="num" id="sv"></span>
+      <span>样本（花费）</span><div class="bar"><i id="eb" style="background:var(--sample)"></i></div><span class="num" id="ev"></span>
+    </div>
+    <div class="zone" id="zone"></div>
+    <svg id="hyp" viewBox="0 0 760 300" role="img" aria-label="步数与样本数的双曲线权衡，圆点随滑块移动"></svg>
+  </figure>
+  <p class="small">公式（McCandlish 2018）：(S/S<sub>min</sub> − 1)(E/E<sub>min</sub> − 1) = 1，B<sub>crit</sub> = E<sub>min</sub>/S<sub>min</sub>。所以 S/S<sub>min</sub> = 1 + B<sub>crit</sub>/B，E/E<sub>min</sub> = 1 + B/B<sub>crit</sub>。S<sub>min</sub> = 最少步数，E<sub>min</sub> = 最少样本。</p>
+</section>
+
+<!-- 4. grows with loss -->
+<section class="page">
+  <h2>越学越好，要问的人越多</h2>
+  <figure><svg id="grow" viewBox="0 0 760 290" role="img" aria-label="loss 从 4 降到 1.5，临界 batch 从约 27 万 token 涨到约 2900 万 token"></svg></figure>
+  <p class="say">一开始坡很陡，随便问几个人都指得对。<br>快到山脚时地面几乎平了，大家意见分歧，要<b>问很多人</b>才能平均出方向。</p>
+  <p class="small">Kaplan 2020：B<sub>crit</sub>(L) ≈ 2×10<sup>8</sup> / L<sup>1/0.21</sup> token。它只看当前 loss，不看模型多大。常数只对论文的数据成立，这里只看量级。</p>
+</section>
+
+<!-- 5. why scaling laws care -->
+<footer class="page">
+  <h2>它和 scaling laws 有什么关系？</h2>
+  <figure><svg id="rel" viewBox="0 0 760 170" role="img" aria-label="scaling laws 里的最少算力和最少步数都以临界 batch 为基准"></svg></figure>
+  <p class="say">Kaplan 的 <b>C<sub>min</sub></b>（最省算力）和 <b>S<sub>min</sub></b>（最少步数）都按临界 batch 折算。<br>不先统一 batch，不同实验的“算力”和“步数”就没法放进同一张图。</p>
+  <p class="small">你的 E2：每步 64 × 128 = 8,192 token，远小于临界值 → 在完美缩放区：batch 翻倍，步数约减半，总 token 不变。深挖：knowledge/A-pretraining-scaling/scaling-laws.md §11.6</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+  const txt=(s,a,p)=>{const e=el("text",a,p);e.textContent=s;return e};
+  // seeded rng
+  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647; return (seed-1)/2147483646};
+
+  // 1. hills with paths
+  function hill(svg,noise,stepLen,color){
+    // valley: target at bottom center
+    for(let r=5;r>=1;r--) el("ellipse",{cx:170,cy:250,rx:r*34,ry:r*22,fill:"var(--hill)",opacity:0.35+0.1*(5-r)},svg);
+    txt("山脚",{x:170,y:272,"text-anchor":"middle","font-size":14,style:"fill:var(--soft)"},svg);
+    let x=40,y=30, d=`M${x},${y}`, n=0;
+    while(Math.hypot(170-x,250-y)>stepLen && n<60){
+      const a=Math.atan2(250-y,170-x)+(rnd()-0.5)*2*noise;
+      x+=stepLen*Math.cos(a); y+=stepLen*Math.sin(a); d+=` L${x.toFixed(1)},${y.toFixed(1)}`; n++;
+      el("circle",{cx:x,cy:y,r:4,fill:color},svg);
+    }
+    d+=" L170,250";
+    el("path",{d,stroke:color,"stroke-width":3,fill:"none","stroke-linejoin":"round"},svg);
+    el("circle",{cx:40,cy:30,r:9,fill:"var(--ink)"},svg);
+    el("circle",{cx:170,cy:250,r:9,fill:"var(--good)"},svg);
+    txt(`${n+1} 步`,{x:320,y:34,"text-anchor":"end","font-size":22,"font-weight":700,style:`fill:${color}`},svg);
+  }
+  hill(document.getElementById("few"),1.15,16,"var(--bad)");
+  seed=11; hill(document.getElementById("many"),0.12,46,"var(--step)");
+
+  // 2. cones
+  const c=document.getElementById("cones");
+  const Bs=[1,4,16,64,256,1024], Bcrit=64;
+  Bs.forEach((B,i)=>{const cx=70+i*124, cy=150;
+    const spread=Math.min(1.1, 1.1/Math.sqrt(B)*1.0)+0.06; // angular noise
+    const len=38+62*(B/(B+Bcrit)); // step length saturates
+    const a0=-Math.PI/2;
+    el("path",{d:`M${cx},${cy} L${cx+len*Math.cos(a0-spread)},${cy+len*Math.sin(a0-spread)} A${len},${len} 0 0 1 ${cx+len*Math.cos(a0+spread)},${cy+len*Math.sin(a0+spread)} Z`,fill:B>Bcrit?"var(--bad)":"var(--good)",opacity:.22},c);
+    el("line",{x1:cx,y1:cy,x2:cx,y2:cy-len,stroke:B>Bcrit?"var(--bad)":"var(--good)","stroke-width":5,"stroke-linecap":"round"},c);
+    el("circle",{cx,cy,r:6,fill:"var(--ink)"},c);
+    txt(`${B} 人`,{x:cx,y:cy+32,"text-anchor":"middle","font-size":18,"font-weight":700},c);
+  });
+  const lx=70+3*124-8;
+  el("line",{x1:lx+62,y1:20,x2:lx+62,y2:230,stroke:"var(--ink)","stroke-width":2,"stroke-dasharray":"5 6"},c);
+  txt("临界点",{x:lx+70,y:26,"font-size":17,"font-weight":700},c);
+  txt("完美缩放区",{x:180,y:26,"text-anchor":"middle","font-size":17,"font-weight":700,style:"fill:var(--good)"},c);
+  txt("浪费区",{x:660,y:26,"text-anchor":"middle","font-size":17,"font-weight":700,style:"fill:var(--bad)"},c);
+
+  // 3. slider + hyperbola
+  const b=document.getElementById("b"), bx=document.getElementById("bx"), sb=document.getElementById("sb"), sv=document.getElementById("sv"), eb=document.getElementById("eb"), ev=document.getElementById("ev"), zone=document.getElementById("zone");
+  const h=document.getElementById("hyp");
+  const HX0=80,HX1=720,HY0=250,HY1=30, lmax=Math.log2(17);
+  const hx=e=>HX0+(HX1-HX0)*Math.log2(e)/lmax, hy=s=>HY0-(HY0-HY1)*Math.log2(s)/lmax;
+  el("path",{d:`M${HX0},${HY1-6} V${HY0} H${HX1+10}`,stroke:"var(--soft)","stroke-width":2.5,fill:"none"},h);
+  txt("样本数 E / E_min（花费）→",{x:HX1+10,y:HY0+34,"text-anchor":"end","font-size":15,style:"fill:var(--sample)"},h);
+  txt("步数 S / S_min（时间）",{x:HX0+6,y:HY1-10,"font-size":15,style:"fill:var(--step)"},h);
+  [1,2,4,8,16].forEach(v=>{
+    txt("×"+v,{x:hx(v),y:HY0+18,"text-anchor":"middle","font-size":13,class:"mono",style:"fill:var(--soft)"},h);
+    txt("×"+v,{x:HX0-8,y:hy(v)+4,"text-anchor":"end","font-size":13,class:"mono",style:"fill:var(--soft)"},h);
+  });
+  let d=""; for(let i=0;i<=120;i++){const k=-4.3+8.6*i/120, r=Math.pow(2,k), S=1+1/r, E=1+r; d+=(i?"L":"M")+hx(E).toFixed(1)+","+hy(S).toFixed(1)}
+  el("path",{d,stroke:"var(--ink)","stroke-width":3,fill:"none"},h);
+  el("circle",{cx:hx(2),cy:hy(2),r:5,fill:"var(--ink)"},h);
+  txt("临界点 (×2, ×2)",{x:hx(2)+12,y:hy(2)-10,"font-size":14,"font-weight":700},h);
+  const dot=el("circle",{r:11,fill:"var(--hl)",stroke:"var(--ink)","stroke-width":3},h);
+  function upd(){
+    const k=+b.value, r=Math.pow(2,k), S=1+1/r, E=1+r;
+    bx.textContent=k<0?("1/"+Math.pow(2,-k)):String(r);
+    const mx=17;
+    sb.style.width=(S/mx*100)+"%"; eb.style.width=(E/mx*100)+"%";
+    sv.textContent="S_min × "+S.toFixed(2).replace(/\.?0+$/,"");
+    ev.textContent="E_min × "+E.toFixed(2).replace(/\.?0+$/,"");
+    dot.setAttribute("cx",hx(E)); dot.setAttribute("cy",hy(S));
+    zone.style.color=k<0?"var(--good)":k>0?"var(--bad)":"var(--ink)";
+    zone.textContent=k<0?"完美缩放区：省样本，但步数多、慢":k>0?"浪费区：步数接近最少，但样本白花":"临界点：步数和样本都是各自最少值的 2 倍，最划算";
+  }
+  b.addEventListener("input",upd); upd();
+
+  // 4. grow bars
+  const g=document.getElementById("grow");
+  const Ls=[4,3,2,1.5];
+  const bc=L=>2e8/Math.pow(L,1/0.21);
+  const cn=v=>{const w=v/1e4; return w>=1000?(w/1000).toFixed(1).replace(/\.0$/,"")+" 千万":Math.round(w)+" 万"};
+  const GX0=150,GX1=700, lo=Math.log10(1e5), hi=Math.log10(5e7);
+  const gx=v=>GX0+(GX1-GX0)*(Math.log10(v)-lo)/(hi-lo);
+  txt("当前 loss",{x:GX0-20,y:28,"text-anchor":"end","font-size":15,style:"fill:var(--soft)"},g);
+  txt("临界 batch（token，对数刻度）→",{x:GX1,y:28,"text-anchor":"end","font-size":15,style:"fill:var(--soft)"},g);
+  Ls.forEach((L,i)=>{const y=50+i*54, v=bc(L);
+    txt(L.toFixed(1),{x:GX0-20,y:y+26,"text-anchor":"end","font-size":22,"font-weight":700,class:"mono"},g);
+    el("rect",{x:GX0,y,width:gx(v)-GX0,height:36,rx:8,fill:"var(--sample)",opacity:.25+0.2*i},g);
+    txt("≈ "+cn(v),{x:gx(v)+10,y:y+25,"font-size":17,"font-weight":700},g);
+  });
+  // E2 marker
+  const e2=8192;
+  el("line",{x1:GX0,y1:44,x2:GX0,y2:270,stroke:"var(--step)","stroke-width":3,"stroke-dasharray":"4 6"},g);
+  txt("↑ 左边界 = 10 万 token。你的 E2 每步 8,192 token，还在这条线左边",{x:GX0,y:285,"font-size":14,"font-weight":700,style:"fill:var(--step)"},g);
+
+  // 5. relation diagram
+  const rl=document.getElementById("rel");
+  const box=(x,w,t1,t2,col)=>{el("rect",{x,y:40,width:w,height:84,rx:14,fill:"var(--paper)",stroke:col,"stroke-width":2.5},rl);
+    txt(t1,{x:x+w/2,y:76,"text-anchor":"middle","font-size":19,"font-weight":700},rl);
+    txt(t2,{x:x+w/2,y:104,"text-anchor":"middle","font-size":14,style:"fill:var(--soft)"},rl);};
+  box(20,190,"临界 batch","B_crit(L)","var(--sample)");
+  box(290,190,"C_min · S_min","折算到同一基准","var(--step)");
+  box(560,180,"L(C)、N ∝ C^0.73","scaling laws","var(--good)");
+  [[210,290],[480,560]].forEach(([a,z])=>{el("path",{d:`M${a+6},82 H${z-10}`,stroke:"var(--ink)","stroke-width":3},rl);el("path",{d:`M${z-18},74 L${z-8},82 L${z-18},90`,stroke:"var(--ink)","stroke-width":3,fill:"none"},rl)});
+})();
+</script>
+</body></html>

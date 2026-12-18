@@ -1,0 +1,370 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>A4 Scaling Laws 图板</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@500;700&display=swap">
+<style>
+  :root{
+    --paper:#FBFAF6; --ink:#1B1F24; --muted:#5C6470; --rule:#DDD9CF;
+    --card:#FFFFFF; --code:#F2EFE7;
+    --data:#3B6BB3; --model:#D98E04; --loss:#C0392B; --ok:#2E8B57;
+    --data-bg:#EEF3FA; --model-bg:#FFF4E0; --loss-bg:#FDECEC; --ok-bg:#EAF7EE;
+    --grid:#E3DFD5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#15181D; --ink:#E8E5DD; --muted:#A3AAB5; --rule:#2C313A;
+      --card:#1C2027; --code:#232830;
+      --data:#8FB3E8; --model:#F0B94A; --loss:#EC7A6E; --ok:#6CC08C;
+      --data-bg:#1E2A3D; --model-bg:#3A2E14; --loss-bg:#3D1F1D; --ok-bg:#1B3325;
+      --grid:#2C313A;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#15181D; --ink:#E8E5DD; --muted:#A3AAB5; --rule:#2C313A;
+    --card:#1C2027; --code:#232830;
+    --data:#8FB3E8; --model:#F0B94A; --loss:#EC7A6E; --ok:#6CC08C;
+    --data-bg:#1E2A3D; --model-bg:#3A2E14; --loss-bg:#3D1F1D; --ok-bg:#1B3325;
+    --grid:#2C313A;
+  }
+  body{background:var(--paper);color:var(--ink);font-family:"IBM Plex Sans","PingFang SC","Noto Sans SC",system-ui,sans-serif;font-size:15px;line-height:1.65;padding-inline:16px;padding-block:28px 64px}
+  main{max-width:940px;margin:0 auto;display:grid;gap:44px}
+  header h1{font-family:"Noto Serif SC","Songti SC",serif;font-weight:700;font-size:30px;margin:0 0 6px;text-wrap:balance}
+  header p{margin:0;color:var(--muted);max-width:66ch}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  section{display:grid;gap:14px}
+  section h2{font-family:"Noto Serif SC","Songti SC",serif;font-size:21px;margin:0;text-wrap:balance}
+  section h2 small{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);font-weight:400;margin-left:10px;letter-spacing:.06em}
+  .fig{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:16px;overflow-x:auto}
+  .fig pre.mermaid{margin:0;min-width:520px}
+  .note{color:var(--muted);font-size:14px;max-width:70ch;margin:0}
+  .note b{color:var(--ink);font-weight:600}
+  .tag{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:11px;padding:1px 8px;border-radius:3px;border:1px solid;vertical-align:middle;margin-left:6px}
+  .tag.pub{color:var(--ok);border-color:var(--ok);background:var(--ok-bg)}
+  .tag.sys{color:var(--data);border-color:var(--data);background:var(--data-bg)}
+  .tag.ref{color:var(--model);border-color:var(--model);background:var(--model-bg)}
+  table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+  th{font-weight:600;color:var(--muted);font-size:13px}
+  td.num,th.num{text-align:right;font-family:"IBM Plex Mono",monospace}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:700px){.twocol{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+  .panel h3{margin:0 0 8px;font-size:15px;font-weight:600}
+  .panel.kaplan h3{color:var(--data)} .panel.chin h3{color:var(--model)}
+  .chartwrap{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:12px}
+  canvas{display:block;width:100%;height:auto;max-width:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);padding:8px 4px 0}
+  .legend span::before{content:"";display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;background:currentColor}
+  .ctl{display:grid;gap:8px;padding:12px 4px 4px}
+  .ctl label{font-size:13px;color:var(--muted)}
+  .ctl input[type=range]{width:100%}
+  .ctl input[type=range]:focus-visible{outline:2px solid var(--data);outline-offset:2px}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  @media (max-width:560px){.readout{grid-template-columns:1fr}}
+  .readout div{padding:10px 12px;border-radius:5px;font-family:"IBM Plex Mono",monospace;font-size:13px;line-height:1.7}
+  .readout .k{background:var(--data-bg);border-left:3px solid var(--data)}
+  .readout .c{background:var(--model-bg);border-left:3px solid var(--model)}
+  .readout b{font-weight:600}
+  code{font-family:"IBM Plex Mono",monospace;background:var(--code);padding:1px 5px;border-radius:3px;font-size:13px}
+  .fx{font-family:"IBM Plex Mono",monospace;background:var(--code);padding:10px 14px;border-radius:5px;font-size:13.5px;line-height:1.8;overflow-x:auto;white-space:pre}
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">Track A · A4 · 2026-09-19</div>
+  <h1>Scaling Laws：下一次该训多大</h1>
+  <p>本节七张图。前两张讲 Kaplan（2020）怎么把"越大越好"变成可外推的幂律，第三、四张讲 N 与 D 的分配之争，第五张讲 GPT-4 报告的 predictable scaling，第六张是 E2 要复现的那条曲线。图例：<span class="tag pub">Public algorithm</span><span class="tag sys">Public system behavior</span><span class="tag ref">非 OpenAI 对照</span></p>
+</header>
+
+<section>
+  <h2>图 1 · 承接的瓶颈<small>A3 → A4 → A5</small></h2>
+  <div class="fig"><pre class="mermaid">
+flowchart LR
+  G2["GPT-2（2019）<br/>4 个尺寸 117M→1.5B<br/>越大越好，但只有 4 个点"]:::model
+  Q{"下一次该训多大？<br/>N、D、C 怎么分？"}
+  SL["Scaling Laws（2020）<br/>loss 对 N、D、C 的幂律<br/>跨 7 个数量级"]:::data
+  G3["GPT-3（2020）<br/>175B，按幂律外推选的尺寸"]:::model
+  G4["GPT-4（2023）<br/>predictable scaling：<br/>1/10000 算力预测最终 loss"]:::model
+  CH["Chinchilla（2022，非 OpenAI）<br/>N 与 D 应同速增长<br/>修正分配比例"]:::frozen
+  G2 -->|"4 个点画不出趋势，无法外推"| Q
+  Q -->|"训几十个小模型，双对数拟合"| SL
+  SL -->|"给定算力，模型越大越划算"| G3
+  SL -->|"幂律加不可约项，用于预算决策"| G4
+  SL -.->|"固定 lr 计划高估了 N 的份额"| CH
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  </pre></div>
+  <p class="note">边上写的是"解决了什么瓶颈"。GPT-2 论文图 1 只有 4 个点，看得出趋势但外推不了；Scaling Laws 把点数变成几十个、把坐标换成 test loss，才能回答"下一次训多大"。</p>
+</section>
+
+<section>
+  <h2>图 2 · Kaplan 的实验设计<small>Public algorithm</small></h2>
+  <div class="fig"><pre class="mermaid">
+flowchart LR
+  subgraph grid["扫一张网格（其他量固定或充足）"]
+    direction TB
+    N["模型大小 N<br/>768 → 1.5B 非 embedding 参数<br/>形状（深/宽）另外扫"]:::model
+    D["数据量 D<br/>WebText2 子集，约 22M → 23B tokens"]:::data
+    S["训练步数 S / 批大小 B"]:::data
+  end
+  L{{"每次训练记录<br/>test loss（nats/token）"}}:::loss
+  FIT["双对数坐标拟合<br/>log L = 常数 − α · log X"]:::data
+  OUT["三条单变量幂律<br/>L(N) L(D) L(C)<br/>+ 两条联合式 L(N,D) L(N,S)"]:::data
+  grid --> L --> FIT --> OUT
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="note">关键设计：<b>一次只让一个量成瓶颈</b>。测 L(N) 时数据给足、训到收敛；测 L(D) 时模型给够大、用早停；测 L(C) 时把每个算力预算下所有 (N, S) 组合里最低的 loss 连起来，得到 compute-efficient frontier。N 排除 embedding 参数后幂律才干净。</p>
+  <div class="fx">L(N) = (N_c / N)^α_N        α_N ≈ 0.076   N_c ≈ 8.8×10^13   （数据充足、训到收敛）
+L(D) = (D_c / D)^α_D        α_D ≈ 0.095   D_c ≈ 5.4×10^13   （模型充足、早停）
+L(C) = (C_c / C_min)^α_C    α_C ≈ 0.050   C_c ≈ 3.1×10^8 PF-days（frontier 上）
+
+L(N, D) = [ (N_c / N)^(α_N/α_D) + D_c / D ]^α_D     （同时受 N 和 D 限制）
+C ≈ 6 · N · D  FLOPs                               （前向 2N/token，反向 4N/token）</div>
+</section>
+
+<section>
+  <h2>图 3 · 数据成为瓶颈时曲线怎么弯<small>L(N, D)，E2 会看到这个</small></h2>
+  <div class="chartwrap">
+    <canvas id="lnd" width="900" height="420" aria-label="L(N,D) 双对数曲线"></canvas>
+    <div class="legend">
+      <span style="color:var(--ink)">D → ∞：纯 L(N) 幂律，双对数下是直线</span>
+      <span style="color:var(--data)">D = 10^11 tokens</span>
+      <span style="color:var(--model)">D = 10^9 tokens</span>
+      <span style="color:var(--loss)">D = 10^7 tokens（E2 的量级）</span>
+    </div>
+  </div>
+  <p class="note">纵轴 test loss，横轴 N，都是对数刻度。数据无限时是直线；数据固定时，N 超过某个点后曲线走平，再加参数只是<b>更容易过拟合</b>。Kaplan 给出的不过拟合条件是 D 大约按 N^0.74 增长。E2 用的 tinyshakespeare 只有 100 万字符，所以红线走平的位置就是 E2 最大模型该停的位置。曲线由上面的 L(N, D) 式子和论文拟合常数画出，常数来自 WebText2，绝对值不能迁移到别的数据集，只看形状。</p>
+</section>
+
+<section>
+  <h2>图 4 · 给定算力，N 和 D 怎么分<small>Kaplan vs Chinchilla</small></h2>
+  <div class="twocol">
+    <div class="panel kaplan"><h3>Kaplan 2020 · OpenAI <span class="tag pub">Public algorithm</span></h3>
+      <table><tr><th>项</th><th>结论</th></tr>
+      <tr><td>N 随 C</td><td class="num">N ∝ C^0.73</td></tr>
+      <tr><td>D 随 C</td><td class="num">D ∝ C^0.27</td></tr>
+      <tr><td>训练策略</td><td>训很大的模型，远未收敛就停</td></tr>
+      <tr><td>模型范围</td><td class="num">≤ 1.5B</td></tr>
+      <tr><td>lr 计划</td><td>各尺寸同一套，未按 token 数调</td></tr>
+      </table></div>
+    <div class="panel chin"><h3>Chinchilla 2022 · DeepMind <span class="tag ref">非 OpenAI 对照</span></h3>
+      <table><tr><th>项</th><th>结论</th></tr>
+      <tr><td>N 随 C</td><td class="num">N ∝ C^0.5</td></tr>
+      <tr><td>D 随 C</td><td class="num">D ∝ C^0.5</td></tr>
+      <tr><td>训练策略</td><td>每参数约 20 token，训完 cosine 计划</td></tr>
+      <tr><td>模型范围</td><td class="num">70M → 16B，400 多次训练</td></tr>
+      <tr><td>lr 计划</td><td>cosine 长度与 token 数匹配</td></tr>
+      </table></div>
+  </div>
+  <div class="chartwrap">
+    <div class="ctl">
+      <label for="cbudget">算力预算 C（FLOPs）：<b id="cval">3.1×10^23（≈ GPT-3 训练量）</b></label>
+      <input id="cbudget" type="range" min="18" max="26" step="0.1" value="23.5">
+    </div>
+    <div class="readout">
+      <div class="k"><b>Kaplan 分配</b><br/>N ≈ <span id="kn"></span> 参数<br/>D ≈ <span id="kd"></span> tokens<br/>每参数 <span id="kr"></span> tokens</div>
+      <div class="c"><b>Chinchilla 分配</b><br/>N ≈ <span id="cn"></span> 参数<br/>D ≈ <span id="cd"></span> tokens<br/>每参数 20 tokens</div>
+    </div>
+  </div>
+  <p class="note">拖动预算看两套分配的差距。同样的算力，Kaplan 会训一个大得多、只看很少数据的模型；Chinchilla 训小一个数量级、多喂十几倍数据。GPT-3 175B 只看了 3000 亿 tokens，按 Chinchilla 算是训练不足；Chinchilla 70B 用 Gopher 280B 同样的算力看 1.4 万亿 tokens，多数基准反超。Kaplan 侧的绝对常数（N_opt ≈ 1.3×10^9 · C_min^0.73，C 以 PF-days 计）凭记忆写入，待核对附录。</p>
+</section>
+
+<section>
+  <h2>图 5 · GPT-4 的 predictable scaling<small>Public system behavior</small></h2>
+  <div class="fig"><pre class="mermaid">
+flowchart LR
+  SM["一批小模型<br/>算力最少只有 GPT-4 的 1/10000<br/>同一套方法训练"]:::model
+  FIT["拟合 L(C) = a · C^b + c<br/>c 是不可约 loss"]:::data
+  PRED["外推到 GPT-4 的算力<br/>预测最终 loss"]:::data
+  BIG["训练 GPT-4"]:::model
+  CHK{{"实际 loss 与预测对上<br/>（内部代码集上）"}}:::loss
+  HE["同法预测 HumanEval 通过率<br/>用 1/1000 算力的模型"]:::data
+  SM --> FIT --> PRED --> CHK
+  BIG --> CHK
+  FIT --> HE
+  UNK["未公开：N、D、C 的绝对值，<br/>架构，数据，拟合的数据点"]:::frozen
+  CHK -.- UNK
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="note">这是 scaling law 从"研究结论"变成"工程工具"的一步：大训练开始之前就知道会得到什么。报告只公开了<b>方法与结论</b>，没有公开任何一个数据点的横坐标，所以从这条结论推不出 GPT-4 的参数量或算力。报告同时指出，有些能力不随算力平滑变化（Inverse Scaling Prize 的 hindsight neglect 任务在 GPT-4 上趋势反转），loss 可预测不等于每项能力都可预测。</p>
+</section>
+
+<section>
+  <h2>图 6 · E2 要做什么<small>复用 E1 代码</small></h2>
+  <div class="fig"><pre class="mermaid">
+flowchart LR
+  subgraph runs["同一份 train.py，改 n_layer / n_embd"]
+    direction TB
+    M1["d=32, L=2<br/>N ≈ 25k"]:::model
+    M2["d=64, L=3<br/>N ≈ 150k"]:::model
+    M3["d=128, L=4<br/>N ≈ 790k（E1 的模型）"]:::model
+    M4["d=256, L=6<br/>N ≈ 4.7M"]:::model
+  end
+  DATA[("tinyshakespeare<br/>约 1M 字符，固定")]:::data
+  LOG{{"每次记录最低 val loss<br/>与训练步数、算力估计"}}:::loss
+  FIT["log(L − c) 对 log N 做线性回归<br/>读斜率 α_N，看最大模型是否偏离直线"]:::data
+  DATA --> runs --> LOG --> FIT
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  </pre></div>
+  <p class="note">四个尺寸跨两个数量级，数据固定。预期：前三个点在双对数下近似直线，第四个点因为数据成瓶颈（图 3 的红线）偏离直线甚至变差。这就把 Kaplan 的 L(N, D) 和 Chinchilla 的"数据要跟上"在一台 4090 上各验证一次。</p>
+</section>
+<section>
+  <h2>图 7 · 参数在 block 的哪里<small>E1 配置 d=128，L=4，V=65，T=128</small></h2>
+  <div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 40, "rankSpacing": 18, "padding": 12}, "themeVariables": {"fontSize": "14px"}}}%%
+flowchart TB
+  EMB["embeddings（不计入 N）<br/>token V×d = 8,320 ｜ pos T×d = 16,384"]:::model
+  X["x [B, T, d]"]:::data
+  subgraph blk[" "]
+    T["▼ block ×4 层，每层 12·d² + 13·d"]:::label
+    A1["LN₁（2d）→ W_Q W_K W_V<br/>各 d×d，共 3·d² = 49,152"]:::model
+    A2["mask · softmax · V（无参数）→ W_O<br/>d×d = 16,384"]:::model
+    ADD1(("+")):::frozen
+    M1["LN₂（2d）→ W_1<br/>d×4d = 65,536"]:::model
+    M2["GELU（无参数）→ W_2<br/>4d×d = 65,536"]:::model
+    ADD2(("+")):::frozen
+    T ~~~ A1
+    A1 --> A2 --> ADD1 --> M1 --> M2 --> ADD2
+  end
+  OUT["LN_f（2d）→ LM head d×V（共享则 0）<br/>logits [B, T, V]"]:::data
+  SUM["4 层合计 12·4·128² = 786,432<br/>+ LN 与 bias 6,912 + 共享的 wte 8,320 = 801,664（train.py 打印值）"]:::data
+  EMB --> X --> A1
+  ADD2 --> OUT --> SUM
+  X -. 残差 .-> ADD1
+  ADD1 -. 残差 .-> ADD2
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef label fill:none,stroke:none,color:#333,font-weight:bold
+  </pre></div>
+  <p class="note">橙色是权重矩阵，灰色虚线是没有参数的运算。block 里六个矩阵都是 d×d 或 d×4d，合计 12·d²；LayerNorm 和 bias 只有 d 个数。四层合计 12·4·128² = 786,432；train.py 打印的 801,664 多出的 15,232 是 LayerNorm 与 bias（6,912）加上与 LM head 共享的 token embedding（8,320），后者按 Kaplan 口径不该计入，E2 的脚本已改正。<b>三分之二的参数在 MLP</b>（8·d² 对 4·d²）。block 之外的两个 embedding 与 LM head 不计入 Kaplan 的 N。</p>
+</section>
+</main>
+
+<script>
+(function(){
+  // ---- 图 3：L(N, D) 双对数曲线 ----
+  var aN=0.076, aD=0.095, Nc=8.8e13, Dc=5.4e13;
+  function L(N,D){ var t=Math.pow(Nc/N, aN/aD) + (D===Infinity?0:Dc/D); return Math.pow(t,aD); }
+  var cv=document.getElementById('lnd'), ctx=cv.getContext('2d');
+  var css=getComputedStyle(document.documentElement);
+  var col=function(v){return css.getPropertyValue(v).trim();};
+  var W=cv.width,H=cv.height, pad={l:64,r:20,t:16,b:44};
+  var x0=5, x1=12;               // log10 N
+  var y0=Math.log10(1.5), y1=Math.log10(7); // log10 L
+  function X(lx){return pad.l+(lx-x0)/(x1-x0)*(W-pad.l-pad.r);}
+  function Y(ly){return H-pad.b-(ly-y0)/(y1-y0)*(H-pad.t-pad.b);}
+  ctx.fillStyle=col('--card'); ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=col('--grid'); ctx.lineWidth=1; ctx.font='12px "IBM Plex Mono", monospace'; ctx.fillStyle=col('--muted');
+  for(var e=x0;e<=x1;e++){ ctx.beginPath(); ctx.moveTo(X(e),pad.t); ctx.lineTo(X(e),H-pad.b); ctx.stroke(); ctx.textAlign='center'; ctx.fillText('10^'+e, X(e), H-pad.b+18); }
+  [1.5,2,3,4,5,7].forEach(function(v){ var ly=Math.log10(v); ctx.beginPath(); ctx.moveTo(pad.l,Y(ly)); ctx.lineTo(W-pad.r,Y(ly)); ctx.stroke(); ctx.textAlign='right'; ctx.fillText(v.toFixed(1), pad.l-8, Y(ly)+4); });
+  ctx.textAlign='center'; ctx.fillText('N（非 embedding 参数，对数刻度）', (pad.l+W-pad.r)/2, H-8);
+  ctx.save(); ctx.translate(14, (pad.t+H-pad.b)/2); ctx.rotate(-Math.PI/2); ctx.fillText('test loss（nats/token）', 0, 0); ctx.restore();
+  var series=[[Infinity,col('--ink')],[1e11,col('--data')],[1e9,col('--model')],[1e7,col('--loss')]];
+  series.forEach(function(s){
+    ctx.strokeStyle=s[1]; ctx.lineWidth=2.2; ctx.beginPath();
+    for(var i=0;i<=140;i++){ var lx=x0+(x1-x0)*i/140; var ly=Math.log10(L(Math.pow(10,lx),s[0])); var px=X(lx),py=Y(ly); if(i===0)ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+    ctx.stroke();
+  });
+  // ---- 图 4：算力分配滑块 ----
+  function fmt(v){ var e=Math.floor(Math.log10(v)); var m=v/Math.pow(10,e); return m.toFixed(1)+'×10^'+e; }
+  var sl=document.getElementById('cbudget');
+  function upd(){
+    var C=Math.pow(10,parseFloat(sl.value));
+    var pf=C/(1e15*86400);
+    var kN=1.3e9*Math.pow(pf,0.73), kD=C/(6*kN);
+    var cN=Math.sqrt(C/120), cD=20*cN;
+    var lbl=fmt(C); if(Math.abs(parseFloat(sl.value)-23.5)<0.05) lbl+='（≈ GPT-3 训练量）'; if(Math.abs(parseFloat(sl.value)-23.76)<0.05) lbl+='（≈ Gopher / Chinchilla）';
+    document.getElementById('cval').textContent=lbl;
+    document.getElementById('kn').textContent=fmt(kN); document.getElementById('kd').textContent=fmt(kD); document.getElementById('kr').textContent=(kD/kN).toFixed(1);
+    document.getElementById('cn').textContent=fmt(cN); document.getElementById('cd').textContent=fmt(cD);
+  }
+  sl.addEventListener('input',upd); upd();
+})();
+</script>
+
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+
+</body></html>

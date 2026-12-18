@@ -1,0 +1,243 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Zero-shot 与 Few-shot</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Sans+SC:wght@400;700&display=swap">
+<style>
+:root{
+  --bg:#FFF6D6; --paper:#FFFDF5; --ink:#20304F; --muted:#6B7590;
+  --line:#E2D9B8; --red:#F0644F; --green:#38A86C; --blue:#3C7DE0; --yellow:#F5C242;
+  --shadow:0 6px 0 #E8DCAE;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#182238; --paper:#222E48; --ink:#F3F0E4; --muted:#A9B2C8;
+    --line:#3A4866; --red:#FF8A76; --green:#5CCB8C; --blue:#78A9FF; --yellow:#FFD469;
+    --shadow:0 6px 0 #10182A;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#182238; --paper:#222E48; --ink:#F3F0E4; --muted:#A9B2C8;
+  --line:#3A4866; --red:#FF8A76; --green:#5CCB8C; --blue:#78A9FF; --yellow:#FFD469;
+  --shadow:0 6px 0 #10182A;
+}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;font-size:18px;line-height:1.5}
+.wrap{max-width:900px;margin:0 auto;padding-inline:16px;padding-block:32px 64px;display:grid;gap:40px}
+h1,h2,.num{font-family:"Fredoka","Noto Sans SC",system-ui,sans-serif;text-wrap:balance}
+h1{font-size:clamp(34px,7vw,56px);line-height:1.1;margin:0;font-weight:700}
+h2{font-size:clamp(24px,4.5vw,34px);margin:0 0 12px;font-weight:700}
+.lead{font-size:clamp(20px,3.5vw,26px);margin:8px 0 0;color:var(--muted)}
+.big{font-size:clamp(22px,4vw,30px);font-weight:700;margin:0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:18px 18px 22px;box-shadow:var(--shadow);display:grid;gap:10px;align-content:start}
+.card svg{width:100%;height:auto;display:block}
+.tag{display:inline-block;font-family:"Fredoka",sans-serif;font-weight:700;font-size:15px;letter-spacing:.04em;text-transform:uppercase;padding:4px 12px;border-radius:999px;color:#fff;justify-self:start}
+.tag.red{background:var(--red)} .tag.green{background:var(--green)} .tag.blue{background:var(--blue)}
+.card h3{margin:0;font-size:24px;font-family:"Fredoka","Noto Sans SC",sans-serif}
+.card p{margin:0;font-size:17px}
+.year{font-family:"Fredoka",sans-serif;font-size:15px;color:var(--muted);letter-spacing:.05em}
+.strip{background:var(--paper);border:3px solid var(--ink);border-radius:22px;padding:20px;box-shadow:var(--shadow);overflow-x:auto}
+.strip svg{width:100%;min-width:560px;height:auto;display:block}
+.note{background:var(--paper);border:3px dashed var(--line);border-radius:22px;padding:18px 20px;display:grid;gap:8px}
+.note p{margin:0;font-size:17px}
+.note strong{color:var(--red)}
+small{color:var(--muted);font-size:14px}
+svg text{font-family:"Noto Sans SC","PingFang SC",system-ui,sans-serif}
+svg .fr{font-family:"Fredoka",sans-serif;font-weight:700}
+
+.ex{border:2px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;margin-top:4px}
+.ex .lab{font-family:"Fredoka","Noto Sans SC",sans-serif;font-weight:700;font-size:13px;letter-spacing:.06em;padding:5px 12px;background:var(--bg);color:var(--muted)}
+.ex .body{padding:10px 12px;display:grid;gap:6px}
+.ex .row{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
+.ex .k{font-family:"Fredoka",sans-serif;font-weight:700;font-size:13px;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap;margin-top:2px}
+.ex .k.in{background:var(--ink)} .ex .k.out{background:var(--green)} .ex .k.train{background:var(--red)}
+.ex .k.blue{background:var(--blue)}
+.ex code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:14px;background:var(--bg);padding:1px 5px;border-radius:5px;white-space:pre-wrap}
+.ex .dim{color:var(--muted)}
+.ex .ans{color:var(--green);font-weight:700}
+</style>
+
+<div class="wrap">
+
+<header>
+  <h1>Zero-shot 和 Few-shot</h1>
+  <p class="lead">"shot" 数的是：<b>提问前，给了它几个例子。</b></p>
+</header>
+
+<section>
+  <h2>同一件事，三种教法</h2>
+  <div class="cards">
+
+    <div class="card">
+      <span class="tag red">GPT-1 · 2018</span>
+      <svg viewBox="0 0 300 220" role="img" aria-label="机器人被送去上课，脑子被改写">
+        <rect x="0" y="0" width="300" height="220" rx="16" fill="none"/>
+        <!-- robot -->
+        <rect x="40" y="70" width="90" height="80" rx="16" fill="#CFE0FF" stroke="var(--ink)" stroke-width="4"/>
+        <circle cx="68" cy="105" r="8" fill="var(--ink)"/><circle cx="102" cy="105" r="8" fill="var(--ink)"/>
+        <path d="M66 130 Q85 122 104 130" stroke="var(--ink)" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <line x1="85" y1="70" x2="85" y2="50" stroke="var(--ink)" stroke-width="4"/><circle cx="85" cy="44" r="7" fill="#F0644F" stroke="var(--ink)" stroke-width="3"/>
+        <!-- gear on head: brain being rewritten -->
+        <g transform="translate(130 60)">
+          <circle r="18" fill="#F5C242" stroke="var(--ink)" stroke-width="4"/>
+          <g stroke="var(--ink)" stroke-width="5" stroke-linecap="round">
+            <line x1="0" y1="-26" x2="0" y2="-20"/><line x1="0" y1="20" x2="0" y2="26"/>
+            <line x1="-26" y1="0" x2="-20" y2="0"/><line x1="20" y1="0" x2="26" y2="0"/>
+            <line x1="-18" y1="-18" x2="-14" y2="-14"/><line x1="14" y1="14" x2="18" y2="18"/>
+            <line x1="18" y1="-18" x2="14" y2="-14"/><line x1="-14" y1="14" x2="-18" y2="18"/>
+          </g>
+          <circle r="6" fill="var(--ink)"/>
+        </g>
+        <!-- books stack -->
+        <rect x="185" y="130" width="80" height="18" rx="4" fill="#F0644F" stroke="var(--ink)" stroke-width="4"/>
+        <rect x="190" y="110" width="80" height="18" rx="4" fill="#38A86C" stroke="var(--ink)" stroke-width="4"/>
+        <rect x="183" y="90" width="80" height="18" rx="4" fill="#3C7DE0" stroke="var(--ink)" stroke-width="4"/>
+        <text x="223" y="78" text-anchor="middle" font-size="14" fill="var(--ink)" font-weight="700">每个任务一套题</text>
+        <text x="150" y="190" text-anchor="middle" font-size="17" fill="var(--ink)" font-weight="700">先上课，再干活</text>
+        <text x="150" y="210" text-anchor="middle" font-size="13" fill="var(--muted)">脑子被改了（改参数）</text>
+      </svg>
+      <div class="ex">
+        <div class="lab">举个例子：教它判断影评好坏</div>
+        <div class="body">
+          <div class="row"><span class="k train">先练</span><span>喂几千条带答案的影评：<br><code>这部电影太棒了 → 正面</code><br><code>剧情拖沓，看睡着了 → 负面</code><br><span class="dim">…… 反复做题，改参数</span></span></div>
+          <div class="row"><span class="k in">再问</span><span><code>画面很美，故事却无聊</code></span></div>
+          <div class="row"><span class="k out">它答</span><span class="ans">负面</span></div>
+          <div class="dim">练完只会这一件事。想让它翻译？重新上课。</div>
+        </div>
+      </div>
+      <h3>培训班</h3>
+      <p>叫 <b>fine-tuning</b>。想让它做翻译，先喂几千条翻译题做作业，改它的脑子。换个任务，再上一次课。</p>
+    </div>
+
+    <div class="card">
+      <span class="tag green">GPT-2 · 2019</span>
+      <svg viewBox="0 0 300 220" role="img" aria-label="直接给任务，不给例子">
+        <rect x="30" y="30" width="240" height="120" rx="14" fill="var(--paper)" stroke="var(--ink)" stroke-width="4"/>
+        <text x="50" y="70" font-size="20" fill="var(--ink)" font-weight="700">翻译成法语：</text>
+        <text x="50" y="105" font-size="20" fill="var(--ink)">Hello  →</text>
+        <rect x="150" y="86" width="60" height="26" rx="6" fill="#38A86C" opacity=".25"/>
+        <text x="180" y="105" text-anchor="middle" font-size="18" fill="#38A86C" font-weight="700">?</text>
+        <!-- zero badge -->
+        <circle cx="255" cy="40" r="26" fill="#38A86C" stroke="var(--ink)" stroke-width="4"/>
+        <text x="255" y="49" text-anchor="middle" font-size="28" fill="#fff" class="fr">0</text>
+        <text x="150" y="190" text-anchor="middle" font-size="17" fill="var(--ink)" font-weight="700">不上课，直接问</text>
+        <text x="150" y="210" text-anchor="middle" font-size="13" fill="var(--muted)">0 个例子 · 脑子没动</text>
+      </svg>
+      <div class="ex">
+        <div class="lab">举个例子：论文里的原例，让它写摘要</div>
+        <div class="body">
+          <div class="row"><span class="k in">你写</span><span>贴一篇新闻，末尾加三个字母：<br><code>……昨晚球队在主场以 3 比 1 击败对手，主教练赛后表示……
+TL;DR:</code></span></div>
+          <div class="row"><span class="k out">它答</span><span class="ans">球队主场 3 比 1 取胜，教练赛后满意。</span></div>
+          <div class="dim">没上过摘要课，没给任何例子。网上的人写 <code>TL;DR:</code> 后面就是摘要，它学会了这个规律。</div>
+        </div>
+      </div>
+      <h3>Zero-shot</h3>
+      <p>只说任务，<b>一个例子都不给</b>。GPT-2 论文第一次把这当主角：一个模型，靠 prompt 就能做很多任务。</p>
+    </div>
+
+    <div class="card">
+      <span class="tag blue">GPT-3 · 2020</span>
+      <svg viewBox="0 0 300 220" role="img" aria-label="先看几个例子，再问">
+        <rect x="30" y="18" width="240" height="140" rx="14" fill="var(--paper)" stroke="var(--ink)" stroke-width="4"/>
+        <text x="48" y="48" font-size="16" fill="var(--muted)">Cat  →  Chat</text>
+        <text x="48" y="74" font-size="16" fill="var(--muted)">Dog  →  Chien</text>
+        <text x="48" y="100" font-size="16" fill="var(--muted)">Milk  →  Lait</text>
+        <line x1="48" y1="112" x2="250" y2="112" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5"/>
+        <text x="48" y="140" font-size="20" fill="var(--ink)" font-weight="700">Hello  →</text>
+        <rect x="150" y="121" width="60" height="26" rx="6" fill="#3C7DE0" opacity=".25"/>
+        <text x="180" y="140" text-anchor="middle" font-size="18" fill="#3C7DE0" font-weight="700">?</text>
+        <circle cx="255" cy="30" r="26" fill="#3C7DE0" stroke="var(--ink)" stroke-width="4"/>
+        <text x="255" y="39" text-anchor="middle" font-size="28" fill="#fff" class="fr">3</text>
+        <text x="150" y="190" text-anchor="middle" font-size="17" fill="var(--ink)" font-weight="700">先看几道例题，再问</text>
+        <text x="150" y="210" text-anchor="middle" font-size="13" fill="var(--muted)">几个例子 · 脑子还是没动</text>
+      </svg>
+      <div class="ex">
+        <div class="lab">举个例子：论文图 2.1 的原例，英译法</div>
+        <div class="body">
+          <div class="row"><span class="k in">你写</span><span><code>Translate English to French:
+sea otter => loutre de mer
+peppermint => menthe poivrée
+plush giraffe => girafe peluche
+cheese =></code></span></div>
+          <div class="row"><span class="k out">它答</span><span class="ans">fromage</span></div>
+          <div class="dim">三个例子就写在问题上方，看完即用。下一次问别的，这三行不留痕迹。</div>
+        </div>
+      </div>
+      <h3>Few-shot</h3>
+      <p>提问前先<b>在同一段话里</b>摆几个例子。它照着样子答，参数一点没改。GPT-3 论文标题就叫"Few-Shot Learners"。</p>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <h2>时间线：谁提出的</h2>
+  <div class="strip">
+    <svg viewBox="0 0 800 210" role="img" aria-label="GPT-1 到 GPT-3 时间线">
+      <line x1="60" y1="70" x2="740" y2="70" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/>
+      <g>
+        <circle cx="130" cy="70" r="22" fill="#F0644F" stroke="var(--ink)" stroke-width="5"/>
+        <text x="130" y="30" text-anchor="middle" font-size="22" fill="var(--ink)" class="fr">GPT-1</text>
+        <text x="130" y="118" text-anchor="middle" font-size="18" fill="var(--ink)" font-weight="700">2018</text>
+        <text x="130" y="146" text-anchor="middle" font-size="16" fill="var(--ink)">主角：培训班</text>
+        <text x="130" y="170" text-anchor="middle" font-size="14" fill="var(--muted)">只在分析章节提了一句</text>
+        <text x="130" y="190" text-anchor="middle" font-size="14" fill="var(--muted)">"zero-shot behaviors"</text>
+      </g>
+      <g>
+        <circle cx="400" cy="70" r="22" fill="#38A86C" stroke="var(--ink)" stroke-width="5"/>
+        <text x="400" y="30" text-anchor="middle" font-size="22" fill="var(--ink)" class="fr">GPT-2</text>
+        <text x="400" y="118" text-anchor="middle" font-size="18" fill="var(--ink)" font-weight="700">2019</text>
+        <text x="400" y="146" text-anchor="middle" font-size="16" fill="var(--ink)">主角：Zero-shot</text>
+        <text x="400" y="170" text-anchor="middle" font-size="14" fill="var(--muted)">一个模型不上课，</text>
+        <text x="400" y="190" text-anchor="middle" font-size="14" fill="var(--muted)">靠 prompt 做多种任务</text>
+      </g>
+      <g>
+        <circle cx="670" cy="70" r="22" fill="#3C7DE0" stroke="var(--ink)" stroke-width="5"/>
+        <text x="670" y="30" text-anchor="middle" font-size="22" fill="var(--ink)" class="fr">GPT-3</text>
+        <text x="670" y="118" text-anchor="middle" font-size="18" fill="var(--ink)" font-weight="700">2020</text>
+        <text x="670" y="146" text-anchor="middle" font-size="16" fill="var(--ink)">主角：Few-shot</text>
+        <text x="670" y="170" text-anchor="middle" font-size="14" fill="var(--muted)">定义 0 / 1 / few-shot，</text>
+        <text x="670" y="190" text-anchor="middle" font-size="14" fill="var(--muted)">起名 in-context learning</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <h2>只记一条</h2>
+  <div class="cards">
+    <div class="card">
+      <svg viewBox="0 0 300 120" role="img" aria-label="培训班改脑子">
+        <rect x="20" y="20" width="110" height="80" rx="14" fill="#CFE0FF" stroke="var(--ink)" stroke-width="4"/>
+        <text x="75" y="68" text-anchor="middle" font-size="18" fill="var(--ink)" font-weight="700">脑子</text>
+        <path d="M145 60 L190 60" stroke="#F0644F" stroke-width="6" stroke-linecap="round"/>
+        <path d="M180 48 L195 60 L180 72" stroke="#F0644F" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="205" y="20" width="80" height="80" rx="14" fill="#FFD9D3" stroke="#F0644F" stroke-width="4"/>
+        <text x="245" y="68" text-anchor="middle" font-size="18" fill="#F0644F" font-weight="700">改了</text>
+      </svg>
+      <p class="big">培训班：改脑子</p>
+      <small>fine-tuning，GPT-1 的主线</small>
+    </div>
+    <div class="card">
+      <svg viewBox="0 0 300 120" role="img" aria-label="zero-shot 和 few-shot 不改脑子">
+        <rect x="20" y="20" width="110" height="80" rx="14" fill="#CFE0FF" stroke="var(--ink)" stroke-width="4"/>
+        <text x="75" y="68" text-anchor="middle" font-size="18" fill="var(--ink)" font-weight="700">脑子</text>
+        <path d="M145 60 L190 60" stroke="#38A86C" stroke-width="6" stroke-linecap="round"/>
+        <path d="M180 48 L195 60 L180 72" stroke="#38A86C" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="205" y="20" width="80" height="80" rx="14" fill="#CFE0FF" stroke="#38A86C" stroke-width="4"/>
+        <text x="245" y="68" text-anchor="middle" font-size="18" fill="#38A86C" font-weight="700">没动</text>
+      </svg>
+      <p class="big">0-shot / few-shot：不改脑子</p>
+      <small>只改你写的那段话。0 个例子叫 zero-shot，几个叫 few-shot</small>
+    </div>
+  </div>
+</section>
+
+<section class="note">
+  <p><strong>小心一个误会：</strong>这两个词都不是 OpenAI 发明的。"zero-shot"来自 2009 年前后的视觉论文，说的是认没见过的类别；"few-shot"来自元学习。</p>
+  <p>OpenAI 做的事是<b>换了含义</b>：GPT-2 把"没见过的类别"换成"没训练过的任务"；GPT-3 把"少量样本"换成"写在上下文里、不更新参数的几个例子"。</p>
+</section>
+
+</div>
+</body></html>

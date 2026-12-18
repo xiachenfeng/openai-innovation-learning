@@ -1,0 +1,233 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>KKT 小球与墙</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;600;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --ground:#EEF3F0; --paper:#FFFFFF; --ink:#1E2A28; --muted:#5B6B67;
+  --hill:#2F7F6E; --hillfill:#D5E8E1; --ball:#2C4FA3; --wall:#C98A12;
+  --pull:#2C4FA3; --push:#D1433C; --forbid:#E7D9B8; --line:#CBD8D3;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --ground:#141B1A; --paper:#1C2524; --ink:#E6EEEB; --muted:#9AAAA5;
+    --hill:#5CC2A8; --hillfill:#1F3A33; --ball:#7C9CF0; --wall:#E8B040;
+    --pull:#7C9CF0; --push:#FF7A6E; --forbid:#3A3220; --line:#2C3A37;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ground:#141B1A; --paper:#1C2524; --ink:#E6EEEB; --muted:#9AAAA5;
+  --hill:#5CC2A8; --hillfill:#1F3A33; --ball:#7C9CF0; --wall:#E8B040;
+  --pull:#7C9CF0; --push:#FF7A6E; --forbid:#3A3220; --line:#2C3A37;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:17px/1.6 "Noto Sans SC",system-ui,sans-serif;padding-inline:16px;padding-block:32px 64px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,8vw,68px);line-height:1.05}
+h2{font-size:clamp(28px,5vw,38px);line-height:1.15}
+p{margin:0;max-width:60ch}
+.big{font-size:clamp(19px,2.6vw,23px)}
+.muted{color:var(--muted)}
+.tag{font:600 13px/1 "Noto Sans SC",sans-serif;letter-spacing:.08em;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:14px}
+.stage{background:var(--paper);border-radius:18px;padding:8px;overflow-x:auto}
+.stage svg{display:block;width:100%;height:auto;min-width:320px}
+em.b{font-style:normal;color:var(--ball);font-weight:800}
+em.w{font-style:normal;color:var(--wall);font-weight:800}
+em.p{font-style:normal;color:var(--push);font-weight:800}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.row2{grid-template-columns:1fr}}
+.panel{display:flex;flex-direction:column;gap:8px}
+.panel .cap{font-weight:600}
+/* interactive */
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.ctrl label{font-weight:600}
+input[type=range]{flex:1 1 240px;accent-color:var(--wall);height:28px}
+input[type=range]:focus-visible{outline:3px solid var(--ball);outline-offset:4px;border-radius:6px}
+.readout{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font:600 15px/1 "Noto Sans SC",sans-serif;padding:9px 14px;border-radius:999px;border:2px solid var(--line);background:var(--paper)}
+.chip.on{border-color:var(--push);color:var(--push)}
+.chip.free{border-color:var(--hill);color:var(--hill)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em}
+/* rules */
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+@media (max-width:640px){.rules{grid-template-columns:1fr}}
+.rule{background:var(--paper);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.rule svg{width:100%;height:auto;display:block}
+.rule h3{margin:0;font:800 19px/1.3 "Noto Sans SC",sans-serif}
+.rule .math{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;color:var(--muted)}
+.formal{border-top:2px dashed var(--line);padding-top:24px;display:flex;flex-direction:column;gap:12px}
+.formal pre{margin:0;background:var(--paper);border-radius:14px;padding:16px;overflow-x:auto;font:500 14px/1.8 "JetBrains Mono",ui-monospace,monospace}
+</style>
+
+<div class="wrap">
+
+  <header style="display:flex;flex-direction:column;gap:16px">
+    <span class="tag">ELI5 · 最优化</span>
+    <h1>KKT 条件：<br>小球最后停在哪？</h1>
+    <p class="big">想找“最低点”，就放一颗<em class="b">小球</em>让它滚。<br>有<em class="w">墙</em>挡着的时候，KKT 就是告诉你：小球停下的那一刻，长什么样。</p>
+  </header>
+
+  <section>
+    <span class="tag">第 1 幕 · 没有墙</span>
+    <h2>小球滚到谷底，停下</h2>
+    <div class="stage"><svg id="s1" viewBox="0 0 600 290" role="img" aria-label="小球停在山谷最低点"></svg></div>
+    <p class="big">谷底是平的 → 没有力推它 → 它就不动了。</p>
+  </section>
+
+  <section>
+    <span class="tag">第 2 幕 · 有一堵墙</span>
+    <h2>墙挡住了，小球靠在墙上</h2>
+    <div class="stage"><svg id="s2" viewBox="0 0 600 290" role="img" aria-label="小球被墙挡住，靠在墙边"></svg></div>
+    <p class="big">坡还想把它往下<em class="b">拉 →</em>，墙把它往回<em class="p">推 ←</em>。两股力<strong>一样大</strong>，小球停住。</p>
+    <p class="muted">墙推得有多用力，就叫 <b>μ</b>（拉格朗日乘子）。</p>
+  </section>
+
+  <section>
+    <span class="tag">自己试试</span>
+    <h2>拖动这堵墙</h2>
+    <div class="stage"><svg id="s3" viewBox="0 0 600 290" role="img" aria-label="可交互：移动墙的位置"></svg></div>
+    <div class="ctrl">
+      <label for="wall">墙的位置</label>
+      <input id="wall" type="range" min="0.6" max="7.4" step="0.05" value="2.4">
+    </div>
+    <div class="readout">
+      <span class="chip" id="state">—</span>
+      <span class="chip mono" id="mu">μ = —</span>
+    </div>
+    <p class="muted">墙在谷底右边：小球碰不到墙，μ = 0。墙往左移：小球被顶住，墙越靠左推得越狠。</p>
+  </section>
+
+  <section>
+    <span class="tag">总结</span>
+    <h2>小球停住，要同时满足 4 件事</h2>
+    <div class="rules">
+
+      <div class="rule">
+        <svg viewBox="0 0 260 120" aria-hidden="true">
+          <rect x="150" y="10" width="110" height="100" fill="var(--forbid)"/>
+          <rect x="144" y="10" width="10" height="100" rx="3" fill="var(--wall)"/>
+          <line x1="10" y1="100" x2="144" y2="100" stroke="var(--hill)" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="95" cy="84" r="16" fill="var(--ball)"/>
+          <path d="M190 45 l30 30 M220 45 l-30 30" stroke="var(--push)" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <h3>① 待在墙这边</h3>
+        <p class="muted">不能穿墙跑到禁区去。</p>
+        <div class="math">g(x) ≤ 0 · 原始可行</div>
+      </div>
+
+      <div class="rule">
+        <svg viewBox="0 0 260 120" aria-hidden="true">
+          <rect x="170" y="10" width="10" height="100" rx="3" fill="var(--wall)"/>
+          <circle cx="146" cy="84" r="16" fill="var(--ball)"/>
+          <path d="M120 60 H70 m14 -12 l-14 12 l14 12" fill="none" stroke="var(--push)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="40" y="36" font-size="18" font-weight="800" fill="var(--push)">推 ✓</text>
+          <text x="196" y="36" font-size="18" font-weight="800" fill="var(--muted)">拉 ✗</text>
+        </svg>
+        <h3>② 墙只会推，不会拉</h3>
+        <p class="muted">墙不会把球吸过来。</p>
+        <div class="math">μ ≥ 0 · 对偶可行</div>
+      </div>
+
+      <div class="rule">
+        <svg viewBox="0 0 260 120" aria-hidden="true">
+          <rect x="220" y="10" width="10" height="100" rx="3" fill="var(--wall)"/>
+          <path d="M10 60 Q80 120 150 60" fill="none" stroke="var(--hill)" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="80" cy="74" r="16" fill="var(--ball)"/>
+          <text x="148" y="44" font-size="16" font-weight="800" fill="var(--muted)">μ = 0</text>
+          <path d="M120 96 H200" stroke="var(--muted)" stroke-width="3" stroke-dasharray="5 6"/>
+        </svg>
+        <h3>③ 没碰到墙，墙就不出力</h3>
+        <p class="muted">要么贴着墙，要么墙闲着——二选一。</p>
+        <div class="math">μ · g(x) = 0 · 互补松弛</div>
+      </div>
+
+      <div class="rule">
+        <svg viewBox="0 0 260 120" aria-hidden="true">
+          <circle cx="130" cy="64" r="18" fill="var(--ball)"/>
+          <path d="M150 64 H230 m-14 -12 l14 12 l-14 12" fill="none" stroke="var(--pull)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M110 64 H30 m14 -12 l-14 12 l14 12" fill="none" stroke="var(--push)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="162" y="40" font-size="15" font-weight="800" fill="var(--pull)">坡</text>
+          <text x="58" y="40" font-size="15" font-weight="800" fill="var(--push)">墙</text>
+        </svg>
+        <h3>④ 力要抵消</h3>
+        <p class="muted">坡的拉力 + 墙的推力 = 0。</p>
+        <div class="math">∇f + μ∇g = 0 · 平稳性</div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="formal">
+    <span class="tag">长大后的版本</span>
+    <p>最小化 f(x)，约束 gᵢ(x) ≤ 0、hⱼ(x) = 0。最优点 x* 处（在约束满足正则性条件时）存在 μᵢ、λⱼ 使得：</p>
+<pre>∇f(x*) + Σ μᵢ ∇gᵢ(x*) + Σ λⱼ ∇hⱼ(x*) = 0   ← ④ 力平衡
+gᵢ(x*) ≤ 0,  hⱼ(x*) = 0                      ← ① 在可行域里
+μᵢ ≥ 0                                        ← ② 墙只推不拉
+μᵢ · gᵢ(x*) = 0                               ← ③ 不碰就不推</pre>
+    <p class="muted">等式约束 h = 0 像一条“轨道”：两边都能推，所以 λ 没有正负限制。凸问题里 KKT 既必要又充分——找到满足这 4 条的点，它就是全局最优。</p>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const X0=40,X1=560,ux=(X1-X0)/8;
+  const f=x=>0.5*(x-4)*(x-4);
+  const px=x=>X0+x*ux, py=v=>250-v*24;
+  function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e;}
+  function arrow(g,x1,y,x2,color,label){
+    const dir=Math.sign(x2-x1)||1;
+    el("path",{d:`M${x1} ${y} H${x2} m${-14*dir} -11 l${14*dir} 11 l${-14*dir} 11`,fill:"none",stroke:color,"stroke-width":6,"stroke-linecap":"round","stroke-linejoin":"round"},g);
+    if(label){const t=el("text",{x:(x1+x2)/2,y:y-16,"text-anchor":"middle","font-size":17,"font-weight":800,fill:color},g);t.textContent=label;}
+  }
+  function draw(svg,w){
+    svg.innerHTML="";
+    const hasWall=w!=null;
+    const xs=hasWall?Math.min(w,4):4;
+    const mu=hasWall?Math.max(0,4-w):0;
+    // forbidden zone
+    if(hasWall){
+      el("rect",{x:px(w),y:20,width:X1+20-px(w),height:250,fill:"var(--forbid)"},svg);
+      const t=el("text",{x:Math.min(px(w)+14,520),y:44,"font-size":16,"font-weight":800,fill:"var(--muted)"},svg);t.textContent="禁区";
+    }
+    // valley
+    let d=`M${px(0)} ${py(f(0))}`;for(let i=1;i<=80;i++){const x=i/10;d+=` L${px(x)} ${py(f(x))}`;}
+    el("path",{d:d+` L${px(8)} 275 L${px(0)} 275 Z`,fill:"var(--hillfill)"},svg);
+    el("path",{d,fill:"none",stroke:"var(--hill)","stroke-width":5,"stroke-linecap":"round"},svg);
+    // lowest point marker
+    el("line",{x1:px(4),y1:py(0)+10,x2:px(4),y2:py(0)+26,stroke:"var(--hill)","stroke-width":3},svg);
+    const lt=el("text",{x:px(4),y:py(0)+22+20,"text-anchor":"middle","font-size":14,fill:"var(--muted)"},svg);lt.textContent="谷底";
+    // wall
+    if(hasWall) el("rect",{x:px(w)-5,y:20,width:10,height:255,rx:4,fill:"var(--wall)"},svg);
+    // ball
+    const r=17,bx=px(xs)-(mu>0?r:0),by=py(f((bx-X0)/ux))-r;
+    el("circle",{cx:bx,cy:by,r,fill:"var(--ball)"},svg);
+    if(mu>0){
+      const L=Math.min(30+mu*28,130);
+      const ay=by-44;
+      arrow(svg,bx,ay,bx+L,"var(--pull)","坡往下拉");
+      arrow(svg,bx-2,ay+ (0),bx-2-L,"var(--push)","");
+      const t=el("text",{x:bx-L/2-2,y:ay+34,"text-anchor":"middle","font-size":17,"font-weight":800,fill:"var(--push)"},svg);t.textContent="墙推回来";
+    }else{
+      const t=el("text",{x:bx,y:by-32,"text-anchor":"middle","font-size":17,"font-weight":800,fill:"var(--hill)"},svg);t.textContent="平的，不用力";
+    }
+    return {xs,mu};
+  }
+  draw(document.getElementById("s1"),null);
+  draw(document.getElementById("s2"),2.2);
+  const s3=document.getElementById("s3"),inp=document.getElementById("wall"),st=document.getElementById("state"),muEl=document.getElementById("mu");
+  function upd(){
+    const r=draw(s3,parseFloat(inp.value));
+    if(r.mu>0.001){st.textContent="贴着墙 · 墙在推";st.className="chip on";}
+    else{st.textContent="碰不到墙 · 墙闲着";st.className="chip free";}
+    muEl.textContent="μ = "+r.mu.toFixed(2);
+  }
+  inp.addEventListener("input",upd);upd();
+})();
+</script>
+
+</body></html>

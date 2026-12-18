@@ -1,0 +1,237 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GPT 一二三代</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&display=swap">
+<style>
+/* layout: picture-book spreads — one big picture per spread, one line of words under it */
+:root{
+  --bg:#F3F6F4; --paper:#FFFFFF; --fg:#1E2A2B; --muted:#5E6E6F; --line:#D7DFDC;
+  --g1:#2A9D8F; --g2:#E8803A; --g3:#6A4C93;
+  --g1s:#D9F0EC; --g2s:#FBE5D3; --g3s:#E6DDF2;
+  --display:"ZCOOL KuaiLe","Noto Sans SC",system-ui,sans-serif;
+  --body:"Noto Sans SC",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#141A1B; --paper:#1E2627; --fg:#EDF2F0; --muted:#A3B1B0; --line:#334041;
+  --g1:#5BC8B9; --g2:#F39A5C; --g3:#A98BD0;
+  --g1s:#1D3C39; --g2s:#44301F; --g3s:#332A47; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#141A1B; --paper:#1E2627; --fg:#EDF2F0; --muted:#A3B1B0; --line:#334041;
+  --g1:#5BC8B9; --g2:#F39A5C; --g3:#A98BD0;
+  --g1s:#1D3C39; --g2s:#44301F; --g3s:#332A47; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);margin:0;padding-inline:16px;padding-block:24px 64px;line-height:1.6}
+.wrap{max-width:900px;margin-inline:auto;display:grid;gap:40px}
+h1,h2{font-family:var(--display);font-weight:400;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.2rem,7vw,3.6rem)}
+h2{font-size:clamp(1.5rem,4.5vw,2.1rem)}
+.lead{font-size:1.15rem;color:var(--muted);margin:8px 0 0;max-width:34em}
+.spread{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:16px}
+.spread p{margin:0;font-size:1.1rem;max-width:36em}
+.caption{color:var(--muted);font-size:.95rem}
+svg{max-width:100%;height:auto;display:block}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:640px){.three{grid-template-columns:1fr}}
+.gen{border-radius:14px;padding:16px;display:grid;gap:10px;min-width:0}
+.gen h3{font-family:var(--display);font-weight:400;font-size:1.5rem;margin:0}
+.gen.g1{background:var(--g1s)} .gen.g2{background:var(--g2s)} .gen.g3{background:var(--g3s)}
+.gen .big{font-family:var(--display);font-size:1.25rem}
+.gen p{font-size:1rem}
+.tag{display:inline-block;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+table{border-collapse:collapse;width:100%;font-size:.95rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:700;font-size:.85rem}
+td:first-child{font-weight:700;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+.note{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.c1{color:var(--g1)} .c2{color:var(--g2)} .c3{color:var(--g3)}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="tag">像讲给五岁小孩听</span>
+  <h1>GPT-1、GPT-2、GPT-3 有什么不一样？</h1>
+  <p class="lead">把它们想成同一个学生的三个年纪：脑子越来越大，读的书越来越多，最大的变化是<strong>"怎么让它干活"</strong>。</p>
+</header>
+
+<!-- 1. 脑子有多大 -->
+<section class="spread">
+  <h2>① 脑子越来越大</h2>
+  <svg viewBox="0 0 900 330" role="img" aria-label="三代模型参数量对比：GPT-1 像弹珠，GPT-2 像李子，GPT-3 像大瓶汽水">
+    <!-- baseline -->
+    <line x1="30" y1="270" x2="870" y2="270" stroke="var(--line)" stroke-width="2"/>
+    <!-- GPT-1 -->
+    <circle cx="120" cy="252" r="18" fill="var(--g1)"/>
+    <text x="120" y="300" text-anchor="middle" font-family="var(--display)" font-size="26" fill="var(--g1)">GPT-1</text>
+    <text x="120" y="322" text-anchor="middle" font-size="15" fill="var(--muted)">1.2 亿 · 一颗弹珠</text>
+    <!-- GPT-2 -->
+    <circle cx="340" cy="228" r="42" fill="var(--g2)"/>
+    <text x="340" y="300" text-anchor="middle" font-family="var(--display)" font-size="26" fill="var(--g2)">GPT-2</text>
+    <text x="340" y="322" text-anchor="middle" font-size="15" fill="var(--muted)">15 亿 · 一个李子</text>
+    <!-- GPT-3 -->
+    <circle cx="660" cy="150" r="120" fill="var(--g3)"/>
+    <text x="660" y="300" text-anchor="middle" font-family="var(--display)" font-size="26" fill="var(--g3)">GPT-3</text>
+    <text x="660" y="322" text-anchor="middle" font-size="15" fill="var(--muted)">1750 亿 · 一大瓶汽水</text>
+    <!-- arrows -->
+    <text x="230" y="200" text-anchor="middle" font-family="var(--display)" font-size="22" fill="var(--fg)">×13</text>
+    <text x="500" y="110" text-anchor="middle" font-family="var(--display)" font-size="22" fill="var(--fg)">×117</text>
+    <path d="M150 240 Q230 205 300 232" fill="none" stroke="var(--fg)" stroke-width="2" stroke-dasharray="4 4"/>
+    <path d="M380 200 Q500 130 545 170" fill="none" stroke="var(--fg)" stroke-width="2" stroke-dasharray="4 4"/>
+  </svg>
+  <p>"参数"就是脑子里的小开关。GPT-1 有 1.2 亿个，GPT-2 有 15 亿个，GPT-3 有 1750 亿个。</p>
+  <p class="caption">圆圈没有按真实比例画。按体积算，弹珠放大 1500 倍才有一大瓶汽水那么大。</p>
+</section>
+
+<!-- 2. 读了多少书 -->
+<section class="spread">
+  <h2>② 读的书越来越多</h2>
+  <svg viewBox="0 0 900 300" role="img" aria-label="三代模型训练数据对比">
+    <!-- GPT-1 : small stack -->
+    <g transform="translate(60,0)">
+      <rect x="40" y="208" width="120" height="22" rx="4" fill="var(--g1)"/>
+      <rect x="48" y="184" width="104" height="22" rx="4" fill="var(--g1)" opacity=".85"/>
+      <rect x="56" y="160" width="88" height="22" rx="4" fill="var(--g1)" opacity=".7"/>
+      <text x="100" y="262" text-anchor="middle" font-family="var(--display)" font-size="24" fill="var(--g1)">GPT-1</text>
+      <text x="100" y="286" text-anchor="middle" font-size="15" fill="var(--muted)">7000 本小说</text>
+    </g>
+    <!-- GPT-2 : bigger stack of web pages -->
+    <g transform="translate(300,0)">
+      <rect x="20" y="208" width="160" height="22" rx="4" fill="var(--g2)"/>
+      <rect x="28" y="184" width="144" height="22" rx="4" fill="var(--g2)" opacity=".9"/>
+      <rect x="36" y="160" width="128" height="22" rx="4" fill="var(--g2)" opacity=".8"/>
+      <rect x="44" y="136" width="112" height="22" rx="4" fill="var(--g2)" opacity=".7"/>
+      <rect x="52" y="112" width="96" height="22" rx="4" fill="var(--g2)" opacity=".6"/>
+      <text x="100" y="262" text-anchor="middle" font-family="var(--display)" font-size="24" fill="var(--g2)">GPT-2</text>
+      <text x="100" y="286" text-anchor="middle" font-size="15" fill="var(--muted)">800 万个网页</text>
+    </g>
+    <!-- GPT-3 : huge pile -->
+    <g transform="translate(560,0)">
+      <rect x="0" y="208" width="280" height="22" rx="4" fill="var(--g3)"/>
+      <rect x="10" y="184" width="260" height="22" rx="4" fill="var(--g3)" opacity=".92"/>
+      <rect x="20" y="160" width="240" height="22" rx="4" fill="var(--g3)" opacity=".84"/>
+      <rect x="30" y="136" width="220" height="22" rx="4" fill="var(--g3)" opacity=".76"/>
+      <rect x="40" y="112" width="200" height="22" rx="4" fill="var(--g3)" opacity=".68"/>
+      <rect x="50" y="88" width="180" height="22" rx="4" fill="var(--g3)" opacity=".6"/>
+      <rect x="60" y="64" width="160" height="22" rx="4" fill="var(--g3)" opacity=".52"/>
+      <rect x="70" y="40" width="140" height="22" rx="4" fill="var(--g3)" opacity=".44"/>
+      <text x="140" y="262" text-anchor="middle" font-family="var(--display)" font-size="24" fill="var(--g3)">GPT-3</text>
+      <text x="140" y="286" text-anchor="middle" font-size="15" fill="var(--muted)">大半个互联网 + 书 + 百科</text>
+    </g>
+  </svg>
+  <p>GPT-1 读的是一书架小说。GPT-2 读的是网上大家点赞过的文章。GPT-3 把过滤后的互联网、书和维基百科都读了一遍，总共约 3000 亿个词。</p>
+</section>
+
+<!-- 3. 怎么让它干活：核心区别 -->
+<section class="spread">
+  <h2>③ 最大的区别：怎么让它干活</h2>
+  <div class="three">
+
+    <div class="gen g1">
+      <h3 class="c1">GPT-1：读完还得补课</h3>
+      <svg viewBox="0 0 260 150" role="img" aria-label="GPT-1：预训练后每个任务单独微调">
+        <rect x="10" y="50" width="40" height="50" rx="4" fill="var(--g1)"/>
+        <text x="30" y="125" text-anchor="middle" font-size="13" fill="var(--fg)">读书</text>
+        <path d="M55 75 h25" stroke="var(--fg)" stroke-width="2" marker-end="url(#a1)"/>
+        <circle cx="110" cy="75" r="22" fill="var(--g1)"/>
+        <text x="110" y="125" text-anchor="middle" font-size="13" fill="var(--fg)">脑子</text>
+        <path d="M137 75 h25" stroke="var(--fg)" stroke-width="2"/>
+        <rect x="168" y="48" width="54" height="54" rx="6" fill="none" stroke="var(--g1)" stroke-width="3"/>
+        <text x="195" y="80" text-anchor="middle" font-family="var(--display)" font-size="20" fill="var(--g1)">课</text>
+        <text x="195" y="125" text-anchor="middle" font-size="13" fill="var(--fg)">每个任务补一次课</text>
+        <path d="M228 75 h22" stroke="var(--fg)" stroke-width="2"/>
+      </svg>
+      <p class="big">想让它做什么，就得再训练一次。</p>
+      <p>做翻译补翻译课，做分类补分类课。每补一次课，就改一遍脑子，多出一份新脑子。</p>
+    </div>
+
+    <div class="gen g2">
+      <h3 class="c2">GPT-2：听得懂一句话</h3>
+      <svg viewBox="0 0 260 150" role="img" aria-label="GPT-2：不微调，用一句话说明任务">
+        <rect x="10" y="50" width="40" height="50" rx="4" fill="var(--g2)"/>
+        <text x="30" y="125" text-anchor="middle" font-size="13" fill="var(--fg)">读书</text>
+        <path d="M55 75 h25" stroke="var(--fg)" stroke-width="2"/>
+        <circle cx="110" cy="75" r="22" fill="var(--g2)"/>
+        <text x="110" y="125" text-anchor="middle" font-size="13" fill="var(--fg)">脑子不动</text>
+        <path d="M137 75 h25" stroke="var(--fg)" stroke-width="2"/>
+        <path d="M168 50 h80 a6 6 0 0 1 6 6 v34 a6 6 0 0 1 -6 6 h-50 l-14 12 v-12 h-16 a6 6 0 0 1 -6 -6 v-34 a6 6 0 0 1 6 -6z" fill="none" stroke="var(--g2)" stroke-width="3"/>
+        <text x="211" y="78" text-anchor="middle" font-size="13" fill="var(--fg)">翻成法语：</text>
+        <text x="211" y="125" text-anchor="middle" font-size="13" fill="var(--fg)">直接说要什么</text>
+      </svg>
+      <p class="big">不补课，把任务写进话里。</p>
+      <p>"把这句翻成法语：……"它就接着写法语。脑子一个参数都不改。</p>
+    </div>
+
+    <div class="gen g3">
+      <h3 class="c3">GPT-3：看几个例子就会</h3>
+      <svg viewBox="0 0 260 150" role="img" aria-label="GPT-3：不微调，在输入里给几个示例">
+        <rect x="10" y="50" width="40" height="50" rx="4" fill="var(--g3)"/>
+        <text x="30" y="125" text-anchor="middle" font-size="13" fill="var(--fg)">读书</text>
+        <path d="M55 75 h25" stroke="var(--fg)" stroke-width="2"/>
+        <circle cx="110" cy="75" r="22" fill="var(--g3)"/>
+        <text x="110" y="125" text-anchor="middle" font-size="13" fill="var(--fg)">脑子不动</text>
+        <path d="M137 75 h25" stroke="var(--fg)" stroke-width="2"/>
+        <rect x="168" y="42" width="84" height="66" rx="6" fill="none" stroke="var(--g3)" stroke-width="3"/>
+        <text x="178" y="62" font-size="12" fill="var(--fg)">猫 → cat</text>
+        <text x="178" y="79" font-size="12" fill="var(--fg)">狗 → dog</text>
+        <text x="178" y="96" font-size="12" fill="var(--fg)">鸟 → ?</text>
+        <text x="210" y="125" text-anchor="middle" font-size="13" fill="var(--fg)">先给几个例子</text>
+      </svg>
+      <p class="big">不补课，先做几个给它看。</p>
+      <p>给它两三个例子，它照着样子做第四个。例子只在这一次对话里起作用，下次又是白纸。</p>
+    </div>
+
+  </div>
+  <p class="caption">行话：GPT-1 叫 <strong>fine-tuning</strong>（微调），GPT-2 叫 <strong>zero-shot</strong>（零样本），GPT-3 叫 <strong>few-shot / in-context learning</strong>（上下文学习）。</p>
+</section>
+
+<!-- 4. 为什么大就行 -->
+<section class="spread">
+  <h2>④ 为什么越大越"不用教"？</h2>
+  <svg viewBox="0 0 900 220" role="img" aria-label="模型越大，看例子学会的本事越强">
+    <line x1="80" y1="180" x2="860" y2="180" stroke="var(--line)" stroke-width="2"/>
+    <line x1="80" y1="180" x2="80" y2="30" stroke="var(--line)" stroke-width="2"/>
+    <text x="470" y="210" text-anchor="middle" font-size="15" fill="var(--muted)">脑子大小 →</text>
+    <text x="30" y="110" text-anchor="middle" font-size="15" fill="var(--muted)" transform="rotate(-90 30 110)">看例子就会的本事 ↑</text>
+    <path d="M110 170 C 300 165, 500 130, 840 45" fill="none" stroke="var(--fg)" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="130" cy="168" r="9" fill="var(--g1)"/><text x="130" y="150" text-anchor="middle" font-size="14" fill="var(--g1)">GPT-1</text>
+    <circle cx="420" cy="142" r="12" fill="var(--g2)"/><text x="420" y="120" text-anchor="middle" font-size="14" fill="var(--g2)">GPT-2</text>
+    <circle cx="820" cy="52" r="16" fill="var(--g3)"/><text x="820" y="30" text-anchor="middle" font-size="14" fill="var(--g3)">GPT-3</text>
+  </svg>
+  <p>小脑子读完书，还是得补课才会干活。脑子大到一定程度，书里见过的各种"题型"就都装下了，你一说、一示范，它就能认出来。这正是 GPT-3 论文的主要发现：例子越多、模型越大，效果越好。</p>
+  <p class="caption">示意图，不是真实数据曲线。</p>
+</section>
+
+<!-- 5. 数字表 -->
+<section class="spread">
+  <h2>⑤ 一张表看全（给长大一点的你）</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>&nbsp;</th><th class="c1">GPT-1 (2018)</th><th class="c2">GPT-2 (2019)</th><th class="c3">GPT-3 (2020)</th></tr></thead>
+    <tbody>
+      <tr><td>参数</td><td>1.17 亿</td><td>15 亿（4 个尺寸）</td><td>1750 亿（8 个尺寸）</td></tr>
+      <tr><td>层数 / 宽度</td><td>12 层 / 768</td><td>48 层 / 1600</td><td>96 层 / 12288</td></tr>
+      <tr><td>一次能看多长</td><td>512 个词</td><td>1024 个词</td><td>2048 个词</td></tr>
+      <tr><td>训练数据</td><td>BooksCorpus，约 7000 本书</td><td>WebText，约 800 万网页、40 GB</td><td>Common Crawl 过滤版 + WebText2 + 两个书库 + 维基，训 3000 亿词</td></tr>
+      <tr><td>结构小改</td><td>Transformer decoder，LayerNorm 在后</td><td>LayerNorm 挪到前面，字节级 BPE</td><td>同 GPT-2，加交替的稀疏注意力</td></tr>
+      <tr><td>怎么用</td><td>每个任务单独微调，加一个输出层</td><td>不微调，一句话说任务</td><td>不微调，给几个例子</td></tr>
+      <tr><td>公开程度</td><td>论文 + 代码 + 权重</td><td>论文 + 代码 + 权重（分四次放出）</td><td>论文公开，权重不公开，只给 API</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="note">数字全部来自 OpenAI 三篇论文（Radford 2018、Radford 2019、Brown 2020）。GPT-2 的 WebText 和 GPT-3 的权重、训练代码没有公开，这是已知边界。</p>
+</section>
+
+<!-- 6. 一句话 -->
+<section class="spread">
+  <h2>⑥ 三句话记住</h2>
+  <div class="three">
+    <div class="gen g1"><h3 class="c1">GPT-1</h3><p class="big">学了，还要补课。</p></div>
+    <div class="gen g2"><h3 class="c2">GPT-2</h3><p class="big">学了，听懂人话。</p></div>
+    <div class="gen g3"><h3 class="c3">GPT-3</h3><p class="big">学了，看例子就会。</p></div>
+  </div>
+  <p>结构几乎没变，变的是脑子大小、读的书、和"怎么让它干活"。</p>
+</section>
+
+</div>
+</body></html>

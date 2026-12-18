@@ -1,0 +1,251 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Scaling Laws 图画书</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --paper:#F3F7FC; --grid:#DCE6F2; --ink:#1B2A4A; --soft:#5A6B8C;
+  --card:#FFFFFF; --line:#C9D6E8;
+  --brain:#3B6FE0; --book:#1F9D6B; --time:#E08A1E; --err:#E0484E;
+  --hl:#FFE27A;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+    --card:#18223A; --line:#2C3A5A;
+    --brain:#6E9BFF; --book:#3CCB93; --time:#F2A94A; --err:#FF6B70; --hl:#6B5A12;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+  --card:#18223A; --line:#2C3A5A;
+  --brain:#6E9BFF; --book:#3CCB93; --time:#F2A94A; --err:#FF6B70; --hl:#6B5A12;
+}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC",sans-serif;
+  font-size:17px; line-height:1.6;
+}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:40px 80px;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(34px,7vw,56px)}
+h2{font-size:clamp(24px,4.5vw,34px)}
+.lede{font-size:clamp(18px,3vw,22px);margin:10px 0 0;max-width:34em}
+.mark{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.page{display:flex;flex-direction:column;gap:14px}
+.tag{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.08em;color:var(--soft);text-transform:uppercase}
+.say{margin:0;max-width:36em;font-size:18px}
+.small{font-size:14px;color:var(--soft);margin:0}
+figure{margin:0;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:"Noto Sans SC",system-ui,sans-serif;fill:var(--ink)}
+.twin{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.twin{grid-template-columns:1fr}}
+.cap{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-size:20px;text-align:center;margin:6px 0 0}
+.knob{display:flex;flex-direction:column;gap:14px}
+.knob label{font-family:"ZCOOL KuaiLe",sans-serif;font-size:22px}
+input[type=range]{width:100%;accent-color:var(--time);height:28px}
+input[type=range]:focus-visible{outline:3px solid var(--brain);outline-offset:4px;border-radius:6px}
+.meter{display:grid;grid-template-columns:auto 1fr auto;gap:10px 12px;align-items:center;font-variant-numeric:tabular-nums}
+.bar{height:26px;border-radius:13px;background:var(--grid);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:13px;transition:width .25s}
+.num{font-family:"JetBrains Mono",monospace;font-size:15px;min-width:5.5em;text-align:right}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+.end{border-top:2px dashed var(--line);padding-top:24px}
+.end ul{margin:8px 0 0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+</style>
+
+<div class="wrap">
+
+<header class="page">
+  <span class="tag">OpenAI · Kaplan et al. 2020</span>
+  <h1>Scaling Laws：<br>越大越好，而且<span class="mark">能提前算出来</span></h1>
+  <p class="lede">给 AI 更大的脑子、更多的书、更长的学习时间，它犯的错会越来越少。</p>
+</header>
+
+<!-- 1. three knobs -->
+<section class="page">
+  <h2>三个旋钮，一块错误表</h2>
+  <figure>
+    <svg viewBox="0 0 760 300" role="img" aria-label="三个旋钮：脑子大小、书的数量、算力时间，都连到一个错误表">
+      <!-- brain -->
+      <g transform="translate(110,80)">
+        <circle r="56" fill="var(--brain)" opacity=".15"/>
+        <path d="M-30,-10 C-40,-40 -5,-48 0,-28 C5,-48 40,-40 30,-10 C48,0 40,30 18,28 C10,44 -10,44 -18,28 C-40,30 -48,0 -30,-10Z" fill="var(--brain)"/>
+        <path d="M0,-28 V36 M-18,0 C-8,6 -8,14 -18,20 M18,0 C8,6 8,14 18,20" stroke="var(--card)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <text y="88" text-anchor="middle" font-size="22" font-weight="700">脑子大小</text>
+        <text y="112" text-anchor="middle" font-size="15" style="fill:var(--soft)">参数 N</text>
+      </g>
+      <!-- books -->
+      <g transform="translate(290,80)">
+        <circle r="56" fill="var(--book)" opacity=".15"/>
+        <rect x="-34" y="10" width="68" height="14" rx="3" fill="var(--book)"/>
+        <rect x="-28" y="-6" width="60" height="14" rx="3" fill="var(--book)" opacity=".8"/>
+        <rect x="-32" y="-22" width="64" height="14" rx="3" fill="var(--book)"/>
+        <rect x="-24" y="-38" width="54" height="14" rx="3" fill="var(--book)" opacity=".8"/>
+        <text y="88" text-anchor="middle" font-size="22" font-weight="700">读多少书</text>
+        <text y="112" text-anchor="middle" font-size="15" style="fill:var(--soft)">数据 D（token）</text>
+      </g>
+      <!-- clock -->
+      <g transform="translate(470,80)">
+        <circle r="56" fill="var(--time)" opacity=".15"/>
+        <circle r="36" fill="none" stroke="var(--time)" stroke-width="7"/>
+        <path d="M0,0 V-22 M0,0 L16,10" stroke="var(--time)" stroke-width="6" stroke-linecap="round"/>
+        <text y="88" text-anchor="middle" font-size="22" font-weight="700">学多久</text>
+        <text y="112" text-anchor="middle" font-size="15" style="fill:var(--soft)">算力 C</text>
+      </g>
+      <!-- arrows -->
+      <path d="M560,80 H610" stroke="var(--soft)" stroke-width="4" stroke-linecap="round"/>
+      <path d="M600,70 L614,80 L600,90" stroke="var(--soft)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- meter -->
+      <g transform="translate(680,80)">
+        <path d="M-56,20 A56,56 0 0 1 56,20" fill="none" stroke="var(--grid)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M-56,20 A56,56 0 0 1 -30,-28" fill="none" stroke="var(--err)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M0,20 L-34,-8" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+        <circle cy="20" r="7" fill="var(--ink)"/>
+        <text y="88" text-anchor="middle" font-size="22" font-weight="700">错误表</text>
+        <text y="112" text-anchor="middle" font-size="15" style="fill:var(--soft)">loss 越低越好</text>
+      </g>
+      <text x="380" y="262" text-anchor="middle" font-size="20" style="fill:var(--soft)">把任何一个旋钮往大拧 → 指针往左掉</text>
+    </svg>
+  </figure>
+</section>
+
+<!-- 2. slide vs ruler -->
+<section class="page">
+  <h2>换一张纸，滑梯变直尺</h2>
+  <p class="say">普通纸上：一开始掉得快，后来越来越平。<br>把刻度改成 1、10、100、1000（对数纸）：变成一条<b>直线</b>。</p>
+  <div class="twin">
+    <figure><svg id="lin" viewBox="0 0 360 260" role="img" aria-label="普通坐标：曲线先陡后平"></svg><p class="cap">普通纸：滑梯</p></figure>
+    <figure><svg id="log" viewBox="0 0 360 260" role="img" aria-label="对数坐标：一条直线"></svg><p class="cap">对数纸：直尺 📏</p></figure>
+  </div>
+  <p class="small">示意图，斜率夸大了方便看。直线 = 幂律（power law）。</p>
+</section>
+
+<!-- 3. slider -->
+<section class="page">
+  <h2>拧一拧：算力 ×10，错误少多少？</h2>
+  <figure class="knob">
+    <label for="c">算力 × <span id="cx">1</span></label>
+    <input id="c" type="range" min="0" max="6" step="1" value="0">
+    <div class="meter">
+      <span>错误</span><div class="bar"><i id="eb" style="background:var(--err);width:100%"></i></div><span class="num" id="ev">100%</span>
+      <span>花费</span><div class="bar"><i id="cb" style="background:var(--time);width:1%"></i></div><span class="num" id="cv">1 份</span>
+    </div>
+  </figure>
+  <p class="say">每 <b>×10</b> 的算力，错误只少约 <b>11%</b>。<br>花费像火箭，错误像蜗牛——但<span class="mark">每一步都算得准</span>。</p>
+  <p class="small">按 Kaplan 2020 论文里算力指数 ≈ 0.050：loss ∝ C<sup>−0.050</sup>，10<sup>−0.05</sup> ≈ 0.89。</p>
+</section>
+
+<!-- 4. balance -->
+<section class="page">
+  <h2>脑子和书要一起长</h2>
+  <figure>
+    <svg viewBox="0 0 760 270" role="img" aria-label="三种搭配：大脑少书吃不饱，小脑多书装不下，平衡最好">
+      <g transform="translate(130,0)">
+        <path d="M-40,40 C-60,-10 0,-20 0,10 C0,-20 60,-10 40,40 C70,60 50,110 20,100 C10,130 -10,130 -20,100 C-50,110 -70,60 -40,40Z" transform="translate(0,50) scale(1.05)" fill="var(--brain)"/>
+        <rect x="-14" y="170" width="28" height="10" rx="2" fill="var(--book)"/>
+        <text y="215" text-anchor="middle" font-size="20" font-weight="700">大脑 + 几本书</text>
+        <text y="243" text-anchor="middle" font-size="16" style="fill:var(--soft)">没吃饱 😕</text>
+      </g>
+      <g transform="translate(380,0)">
+        <path d="M-12,12 C-18,-3 0,-6 0,3 C0,-6 18,-3 12,12 C21,18 15,33 6,30 C3,39 -3,39 -6,30 C-15,33 -21,18 -12,12Z" transform="translate(0,90) scale(1.3)" fill="var(--brain)"/>
+        <g fill="var(--book)">
+          <rect x="-60" y="164" width="120" height="12" rx="2"/><rect x="-54" y="150" width="108" height="12" rx="2" opacity=".8"/>
+          <rect x="-60" y="136" width="120" height="12" rx="2"/><rect x="-50" y="122" width="100" height="12" rx="2" opacity=".8"/>
+        </g>
+        <text y="215" text-anchor="middle" font-size="20" font-weight="700">小脑 + 一堆书</text>
+        <text y="243" text-anchor="middle" font-size="16" style="fill:var(--soft)">装不下 😵</text>
+      </g>
+      <g transform="translate(630,0)">
+        <path d="M-24,24 C-36,-6 0,-12 0,6 C0,-12 36,-6 24,24 C42,36 30,66 12,60 C6,78 -6,78 -12,60 C-30,66 -42,36 -24,24Z" transform="translate(0,48)" fill="var(--brain)"/>
+        <g fill="var(--book)">
+          <rect x="-40" y="164" width="80" height="12" rx="2"/><rect x="-34" y="150" width="68" height="12" rx="2" opacity=".8"/>
+        </g>
+        <text y="215" text-anchor="middle" font-size="20" font-weight="700">刚刚好</text>
+        <text y="243" text-anchor="middle" font-size="16" style="fill:var(--soft)">同样花费，错最少 😄</text>
+      </g>
+    </svg>
+  </figure>
+  <p class="say">OpenAI 2020 觉得：钱多了<b>先加大脑子</b>。<br>DeepMind 2022（Chinchilla，非 OpenAI）改正：脑子和书<b>一样快地加</b>，大约每 1 个参数配 20 个 token。</p>
+</section>
+
+<!-- 5. predict -->
+<section class="page">
+  <h2>为什么这件事这么值钱？</h2>
+  <figure>
+    <svg id="pred" viewBox="0 0 760 280" role="img" aria-label="用小模型的点画出直线，延长后预测大模型落点"></svg>
+  </figure>
+  <p class="say">先训几个<b>小</b>模型，画直线，把尺子往右一拉——<br>还没花大钱，就知道<b>大</b>模型会落在哪。</p>
+  <p class="small">GPT-4 技术报告（2023）：用算力不到 GPT-4 万分之一的模型，预测出了 GPT-4 的最终 loss。</p>
+</section>
+
+<footer class="page end">
+  <h2>小心别误会</h2>
+  <ul>
+    <li>尺子量的是 <b>loss</b>（猜下一个字的错），不直接等于“聪明”。</li>
+    <li>直线不会永远往下：数据里本来就有猜不中的部分，曲线最后会贴着一条“地板”。</li>
+    <li>规律是在论文的设置里量出来的；换数据、换架构，斜率会变。</li>
+  </ul>
+  <p class="small">想深挖：knowledge/A-pretraining-scaling/scaling-laws.md</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+  const txt=(s,a,p)=>{const e=el("text",a,p);e.textContent=s;return e};
+
+  // illustrative power law, exponent exaggerated
+  const f=x=>Math.pow(x,-0.35);
+  function axes(svg,xl,yl){
+    el("path",{d:"M40,20 V220 H345",stroke:"var(--soft)","stroke-width":2.5,fill:"none"},svg);
+    txt(xl,{x:345,y:246,"text-anchor":"end","font-size":14,style:"fill:var(--soft)"},svg);
+    txt(yl,{x:12,y:24,"font-size":14,style:"fill:var(--soft)"},svg);
+  }
+  // linear
+  const lin=document.getElementById("lin"); axes(lin,"花的算力 →","错");
+  let d=""; const xmax=1000, y0=f(1), y1=f(xmax);
+  for(let i=0;i<=200;i++){const x=1+i*(xmax-1)/200; const px=40+300*(x-1)/(xmax-1); const py=30+180*(y0-f(x))/(y0-y1); d+=(i?"L":"M")+px.toFixed(1)+","+py.toFixed(1)}
+  el("path",{d,stroke:"var(--err)","stroke-width":5,fill:"none","stroke-linecap":"round"},lin);
+  // log
+  const lg=document.getElementById("log"); axes(lg,"算力 1 · 10 · 100 · 1000 →","错");
+  [1,10,100,1000].forEach((x,i)=>{const px=40+300*i/3, py=210-170*i/3;
+    el("line",{x1:px,y1:220,x2:px,y2:226,stroke:"var(--soft)","stroke-width":2},lg);
+    el("circle",{cx:px,cy:py,r:7,fill:"var(--err)"},lg);
+  });
+  el("path",{d:"M40,210 L340,40",stroke:"var(--err)","stroke-width":4,fill:"none","stroke-dasharray":"2 8","stroke-linecap":"round"},lg);
+
+  // slider
+  const c=document.getElementById("c"), cx=document.getElementById("cx"), eb=document.getElementById("eb"), ev=document.getElementById("ev"), cb=document.getElementById("cb"), cv=document.getElementById("cv");
+  const upd=()=>{const k=+c.value, mult=Math.pow(10,k), loss=Math.pow(10,-0.05*k);
+    cx.textContent=mult.toLocaleString("en-US");
+    eb.style.width=(loss*100).toFixed(1)+"%"; ev.textContent=(loss*100).toFixed(0)+"%";
+    cb.style.width=Math.max(1,100*k/6)+"%"; cv.textContent=mult.toLocaleString("en-US")+" 份";
+  };
+  c.addEventListener("input",upd); upd();
+
+  // prediction
+  const p=document.getElementById("pred");
+  el("path",{d:"M60,30 V230 H730",stroke:"var(--soft)","stroke-width":2.5,fill:"none"},p);
+  txt("算力（对数刻度）→",{x:730,y:258,"text-anchor":"end","font-size":15,style:"fill:var(--soft)"},p);
+  txt("loss",{x:20,y:34,"font-size":15,style:"fill:var(--soft)"},p);
+  el("path",{d:"M80,70 L700,200",stroke:"var(--brain)","stroke-width":3.5,"stroke-dasharray":"3 9","stroke-linecap":"round",fill:"none"},p);
+  [[100,74],[150,85],[200,95],[250,106],[300,116]].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:9,fill:"var(--brain)"},p));
+  txt("小模型们（真的训了）",{x:200,y:140,"text-anchor":"middle","font-size":17,"font-weight":700},p);
+  // star
+  const sx=680, sy=196; let s="";
+  for(let i=0;i<10;i++){const r=i%2?9:22, a=-Math.PI/2+i*Math.PI/5; s+=(i?"L":"M")+(sx+r*Math.cos(a)).toFixed(1)+","+(sy+r*Math.sin(a)).toFixed(1)}
+  el("path",{d:s+"Z",fill:"var(--time)"},p);
+  txt("大模型：预言落在这里 ⭐",{x:660,y:160,"text-anchor":"end","font-size":17,"font-weight":700},p);
+  txt("拉长尺子",{x:490,y:136,"text-anchor":"middle","font-size":15,style:"fill:var(--soft)"},p);
+})();
+</script>
+</body></html>

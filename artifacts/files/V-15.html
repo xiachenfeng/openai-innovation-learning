@@ -1,0 +1,222 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>6ND 算力账本</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --paper:#F3F7FC; --grid:#DCE6F2; --ink:#1B2A4A; --soft:#5A6B8C;
+  --card:#FFFFFF; --line:#C9D6E8;
+  --fwd:#3B6FE0; --bdx:#E08A1E; --bdw:#C2417A; --good:#1F9D6B; --hl:#FFE27A;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+    --card:#18223A; --line:#2C3A5A;
+    --fwd:#6E9BFF; --bdx:#F2A94A; --bdw:#F07AAE; --good:#3CCB93; --hl:#6B5A12;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#111827; --grid:#1C2740; --ink:#E6ECF7; --soft:#9AA8C4;
+  --card:#18223A; --line:#2C3A5A;
+  --fwd:#6E9BFF; --bdx:#F2A94A; --bdw:#F07AAE; --good:#3CCB93; --hl:#6B5A12;
+}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);
+  font-family:"Noto Sans SC",system-ui,-apple-system,"PingFang SC",sans-serif;
+  font-size:17px; line-height:1.6;
+}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:40px 80px;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(34px,7vw,56px)}
+h2{font-size:clamp(24px,4.5vw,34px)}
+.lede{font-size:clamp(18px,3vw,22px);margin:10px 0 0;max-width:34em}
+.mark{background:linear-gradient(transparent 55%,var(--hl) 55%)}
+.page{display:flex;flex-direction:column;gap:14px}
+.tag{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.08em;color:var(--soft);text-transform:uppercase}
+.say{margin:0;max-width:36em;font-size:18px}
+.small{font-size:14px;color:var(--soft);margin:0}
+figure{margin:0;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:"Noto Sans SC",system-ui,sans-serif;fill:var(--ink)}
+.mono{font-family:"JetBrains Mono",monospace}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns button{font:inherit;font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-size:19px;padding:6px 16px;border-radius:999px;border:2px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.btns button[aria-pressed="true"]{color:var(--card);border-color:transparent}
+.btns button[data-k="f"][aria-pressed="true"]{background:var(--fwd)}
+.btns button[data-k="dx"][aria-pressed="true"]{background:var(--bdx)}
+.btns button[data-k="dw"][aria-pressed="true"]{background:var(--bdw)}
+.btns button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.tally{display:flex;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace;font-size:16px}
+.tally b{font-size:20px}
+.ledger{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ledger td,.ledger th{padding:10px 8px;border-bottom:2px solid var(--line);text-align:left;vertical-align:middle}
+.ledger th{font-size:13px;color:var(--soft);font-weight:700;letter-spacing:.04em}
+.ledger td.n{font-family:"JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+.ledger tr.sum td{border-bottom:none;font-weight:700;font-size:19px}
+.chip{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.tables{overflow-x:auto}
+</style>
+
+<div class="wrap">
+
+<header class="page">
+  <span class="tag">Kaplan 2020 · C ≈ 6ND</span>
+  <h1>一个参数，一个 token，<br>训练要算 <span class="mark">6 次</span></h1>
+  <p class="lede">正向 2 次，反向 4 次。<br>再乘上 N 个参数、D 个 token，就是 6ND。</p>
+</header>
+
+<!-- 1. one weight -->
+<section class="page">
+  <h2>一根连线 = 一个参数</h2>
+  <figure><svg id="one" viewBox="0 0 760 300" role="img" aria-label="一根权重连线，正向做一次乘一次加；反向做两次乘加"></svg></figure>
+  <p class="say">正向：输入 × 权重，再加进结果里 → <b style="color:var(--fwd)">2 次运算</b>。<br>反向要干<b>两件事</b>，各是一次乘加 → <b style="color:var(--bdx)">2</b> + <b style="color:var(--bdw)">2</b> = 4 次。</p>
+</section>
+
+<!-- 2. interactive toy net -->
+<section class="page">
+  <h2>数一数：3 进 2 出的小网络</h2>
+  <figure class="page">
+    <div class="btns" role="group" aria-label="选择阶段">
+      <button type="button" data-k="f" aria-pressed="true">① 正向</button>
+      <button type="button" data-k="dx" aria-pressed="false">② 反向：误差往回传</button>
+      <button type="button" data-k="dw" aria-pressed="false">③ 反向：算权重的梯度</button>
+    </div>
+    <svg id="net" viewBox="0 0 760 330" role="img" aria-label="3 个输入 2 个输出共 6 根连线的小网络，按阶段高亮"></svg>
+    <div class="tally"><span>6 个参数</span><span>这一步：<b id="now">12</b> 次</span><span>累计：<b id="acc">12</b> 次 = <b id="per">2</b> × 6</span></div>
+  </figure>
+  <p class="say" id="explain"></p>
+</section>
+
+<!-- 3. three matmuls -->
+<section class="page">
+  <h2>换成矩阵：三块一样大的乘法</h2>
+  <figure><svg id="mm" viewBox="0 0 760 250" role="img" aria-label="正向一次矩阵乘，反向两次同样大小的矩阵乘"></svg></figure>
+  <p class="say">三次乘法<b>形状一样大</b>，所以花的时间一样多。<br>正向占 1 份，反向占 2 份 → 2 : 4。</p>
+  <p class="small">X 是一批 token 的输入 [token 数 × d_in]，W 是权重 [d_in × d_out]，dY 是从上面传下来的误差。</p>
+</section>
+
+<!-- 4. ledger -->
+<section class="page">
+  <h2>算一算真账</h2>
+  <figure class="tables">
+    <table class="ledger">
+      <thead><tr><th>谁</th><th>N（参数）</th><th>D（token）</th><th>6ND（FLOPs）</th></tr></thead>
+      <tbody>
+        <tr><td>你的 E1 模型，<b>一步</b></td><td class="n">≈ 79 万</td><td class="n">8,192</td><td class="n">≈ 3.9 × 10<sup>10</sup></td></tr>
+        <tr><td>GPT-3，<b>整个训练</b></td><td class="n">1750 亿</td><td class="n">3000 亿</td><td class="n">≈ 3.15 × 10<sup>23</sup></td></tr>
+      </tbody>
+    </table>
+  </figure>
+  <p class="small">GPT-3 论文自己报的是 3.14 × 10<sup>23</sup> FLOPs，和 6ND 几乎一样。E1：4 层、d = 128，非 embedding 参数 ≈ 12 × 4 × 128² ≈ 79 万；每步 64 条 × 128 token。</p>
+</section>
+
+<!-- 5. what's left out -->
+<footer class="page">
+  <h2>6ND 故意没算的东西</h2>
+  <figure><svg id="left" viewBox="0 0 760 250" role="img" aria-label="注意力的 token 两两比较、embedding 查表、激活函数等被忽略"></svg></figure>
+  <table class="ledger">
+    <tbody>
+      <tr><td><span class="chip" style="background:var(--bdx)"></span><b>注意力里 token 两两比较</b>（QKᵀ、乘 V）</td><td>不是参数，跟上下文长度成正比。占比 ≈ 上下文长度 / (12 × d)。GPT-3：2048 / (12 × 12288) ≈ 1.4%；你的 E1：128 / (12 × 128) ≈ 8%。</td></tr>
+      <tr><td><span class="chip" style="background:var(--good)"></span><b>embedding 查表</b></td><td>只是取一行，不是乘法，所以 N 不算 embedding 参数。</td></tr>
+      <tr><td><span class="chip" style="background:var(--soft)"></span><b>LayerNorm、GELU、softmax</b></td><td>每个数只算几下，和 N 次乘加比起来是零头。</td></tr>
+      <tr><td><span class="chip" style="background:var(--fwd)"></span><b>重算激活（省显存技巧）</b></td><td>工程上有时会把正向再跑一遍，实际变成 ≈ 8ND。这是工程开销，不改 6ND 这个定义。</td></tr>
+    </tbody>
+  </table>
+  <p class="small">深挖：knowledge/A-pretraining-scaling/scaling-laws.md §3、§11.1、§11.2</p>
+</footer>
+</div>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+  const txt=(s,a,p)=>{const e=el("text",a,p);e.textContent=s;return e};
+  const arrow=(x1,y1,x2,y2,col,p,w)=>{el("line",{x1,y1,x2,y2,stroke:col,"stroke-width":w||4,"stroke-linecap":"round"},p);
+    const a=Math.atan2(y2-y1,x2-x1),L=12;
+    el("path",{d:`M${x2-L*Math.cos(a-0.5)},${y2-L*Math.sin(a-0.5)} L${x2},${y2} L${x2-L*Math.cos(a+0.5)},${y2-L*Math.sin(a+0.5)}`,stroke:col,"stroke-width":w||4,fill:"none","stroke-linecap":"round","stroke-linejoin":"round"},p);};
+
+  // 1. single weight
+  const o=document.getElementById("one");
+  const node=(x,y,t,sub)=>{el("circle",{cx:x,cy:y,r:34,fill:"var(--paper)",stroke:"var(--ink)","stroke-width":3},o);
+    txt(t,{x,y:y+8,"text-anchor":"middle","font-size":24,"font-weight":700,class:"mono"},o);
+    txt(sub,{x,y:y+60,"text-anchor":"middle","font-size":15,style:"fill:var(--soft)"},o);};
+  node(120,120,"x","输入");
+  node(640,120,"y","输出");
+  el("line",{x1:154,y1:120,x2:606,y2:120,stroke:"var(--ink)","stroke-width":5},o);
+  el("rect",{x:340,y:98,width:80,height:44,rx:10,fill:"var(--hl)"},o);
+  txt("W",{x:380,y:129,"text-anchor":"middle","font-size":24,"font-weight":700,class:"mono"},o);
+  // forward
+  arrow(200,70,560,70,"var(--fwd)",o);
+  txt("正向  y += W·x   → ×1 +1 = 2",{x:380,y:52,"text-anchor":"middle","font-size":18,"font-weight":700,style:"fill:var(--fwd)"},o);
+  // backward dx
+  arrow(560,196,200,196,"var(--bdx)",o);
+  txt("反向①  dx += W·dy   → 2   （误差传给前一层）",{x:380,y:226,"text-anchor":"middle","font-size":17,"font-weight":700,style:"fill:var(--bdx)"},o);
+  // backward dW
+  el("path",{d:"M380,150 V172",stroke:"var(--bdw)","stroke-width":4},o);
+  txt("反向②  dW += x·dy   → 2   （这根线自己该怎么改）",{x:380,y:268,"text-anchor":"middle","font-size":17,"font-weight":700,style:"fill:var(--bdw)"},o);
+  txt("合计 2 + 2 + 2 = 6",{x:740,y:292,"text-anchor":"end","font-size":16,class:"mono",style:"fill:var(--soft)"},o);
+
+  // 2. toy net
+  const n=document.getElementById("net");
+  const ins=[[140,70],[140,165],[140,260]], outs=[[620,115],[620,215]];
+  const lines=[];
+  ins.forEach((a,i)=>outs.forEach((b,j)=>{lines.push(el("line",{x1:a[0]+30,y1:a[1],x2:b[0]-30,y2:b[1],stroke:"var(--line)","stroke-width":4},n))}));
+  const inC=ins.map(([x,y],i)=>{const c=el("circle",{cx:x,cy:y,r:30,fill:"var(--paper)",stroke:"var(--ink)","stroke-width":3},n);txt("x"+(i+1),{x,y:y+7,"text-anchor":"middle","font-size":19,"font-weight":700,class:"mono"},n);return c});
+  const outC=outs.map(([x,y],j)=>{const c=el("circle",{cx:x,cy:y,r:30,fill:"var(--paper)",stroke:"var(--ink)","stroke-width":3},n);txt("y"+(j+1),{x,y:y+7,"text-anchor":"middle","font-size":19,"font-weight":700,class:"mono"},n);return c});
+  const badge=txt("",{x:380,y:318,"text-anchor":"middle","font-size":18,"font-weight":700},n);
+  const dir=el("g",{},n);
+  const stages={
+    f:{col:"var(--fwd)",now:12,acc:12,per:2,msg:"6 根线，每根做 1 次乘 + 1 次加 = 12 次。每个参数 2 次。",b:"→ 从左往右：算出 y",lit:"in"},
+    dx:{col:"var(--bdx)",now:12,acc:24,per:4,msg:"误差 dy 沿着同样 6 根线<b>倒着</b>走回去，告诉前一层“你错了多少”。又是每根 1 乘 1 加 = 12 次。",b:"← 从右往左：算出 dx",lit:"out"},
+    dw:{col:"var(--bdw)",now:12,acc:36,per:6,msg:"每根线还要算“我自己该改多少”：dW = x × dy，又是 12 次。三步加起来 36 = <b>6 × 6 个参数</b>。",b:"每根线：算自己的 dW",lit:"both"}
+  };
+  function show(k){
+    const s=stages[k];
+    lines.forEach(l=>{l.setAttribute("stroke",s.col);l.setAttribute("stroke-dasharray",k==="dw"?"2 8":"none");l.setAttribute("stroke-linecap","round")});
+    inC.forEach(c=>c.setAttribute("fill",s.lit!=="out"?"var(--paper)":"var(--hl)"));
+    outC.forEach(c=>c.setAttribute("fill",s.lit!=="in"?"var(--hl)":"var(--paper)"));
+    if(k==="f"){inC.forEach(c=>c.setAttribute("fill","var(--hl)"));outC.forEach(c=>c.setAttribute("fill","var(--paper)"))}
+    badge.textContent=s.b; badge.style.fill=s.col;
+    dir.innerHTML="";
+    if(k==="f") arrow(300,22,460,22,s.col,dir);
+    if(k==="dx") arrow(460,22,300,22,s.col,dir);
+    document.getElementById("now").textContent=s.now;
+    document.getElementById("acc").textContent=s.acc;
+    document.getElementById("per").textContent=s.per;
+    document.getElementById("explain").innerHTML=s.msg;
+    document.querySelectorAll(".btns button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));
+  }
+  document.querySelectorAll(".btns button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.k)));
+  show("f");
+
+  // 3. matmuls
+  const m=document.getElementById("mm");
+  const mat=(x,y,w,h,col,lab)=>{el("rect",{x,y,width:w,height:h,rx:6,fill:col,opacity:.22},m);el("rect",{x,y,width:w,height:h,rx:6,fill:"none",stroke:col,"stroke-width":2.5},m);txt(lab,{x:x+w/2,y:y+h/2+6,"text-anchor":"middle","font-size":16,"font-weight":700,class:"mono"},m)};
+  const rows=[["正向","Y = X · W","var(--fwd)",["X","W"]],["反向①","dX = dY · Wᵀ","var(--bdx)",["dY","Wᵀ"]],["反向②","dW = Xᵀ · dY","var(--bdw)",["Xᵀ","dY"]]];
+  rows.forEach(([t,eq,col,[a,b]],i)=>{const y=20+i*76;
+    txt(t,{x:20,y:y+36,"font-size":18,"font-weight":700,style:`fill:${col}`},m);
+    mat(110,y,110,56,col,a); txt("×",{x:240,y:y+36,"text-anchor":"middle","font-size":22},m); mat(260,y,110,56,col,b);
+    txt(eq,{x:400,y:y+36,"font-size":18,class:"mono",style:`fill:${col}`},m);
+    txt(i===0?"2N 次/token":"2N 次/token",{x:740,y:y+36,"text-anchor":"end","font-size":17,"font-weight":700},m);
+  });
+
+  // 5. left-out pie-ish stacked bar
+  const lf=document.getElementById("left");
+  txt("每个 token 的正向计算怎么分（GPT-3 量级，粗略示意）",{x:20,y:30,"font-size":17,"font-weight":700},lf);
+  const X0=20,W=720;
+  const parts=[["参数的乘加：2N",0.975,"var(--fwd)"],["注意力比较",0.015,"var(--bdx)"],["其他",0.01,"var(--soft)"]];
+  let x=X0;
+  parts.forEach(([t,f,col])=>{el("rect",{x,y:50,width:W*f,height:60,fill:col,opacity:.85},lf);x+=W*f});
+  txt("参数的乘加：2N（6ND 算的就是这块）",{x:X0+14,y:88,"font-size":17,"font-weight":700,style:"fill:var(--card)"},lf);
+  arrow(700,150,722,114,"var(--bdx)",lf,3);
+  txt("注意力 ≈ 1.4% + 其他零头",{x:690,y:170,"text-anchor":"end","font-size":16,"font-weight":700,style:"fill:var(--bdx)"},lf);
+  txt("小模型、长上下文时这块会变大：E1 约 8%",{x:20,y:222,"font-size":16,style:"fill:var(--soft)"},lf);
+})();
+</script>
+</body></html>

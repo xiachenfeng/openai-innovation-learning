@@ -364,7 +364,7 @@ $S_{\min}$ 是 batch 无限大时的最少步数，$E_{\min}$ 是 batch 极小�
 
 **对 E1、E2 的含义。** 我们每步 64 × 128 = 8,192 个 token，远小于任何合理的临界值（Kaplan 常数下 loss ≈ 1.5 时约 $3\times10^7$ tokens，常数不可迁移，只看量级）。所以 E2 处在完美缩放区：batch 翻倍，步数大约减半，总 token 不变，wall-clock 更短。这意味着 E2 的 best_step 不能直接和论文的 $S$ 比，但 tokens_at_best 可以和 $E$ 对应。
 
-**直观版（2026-09-23 复问）。** 把 B 想成"下山每步前问几个路人"：人少则方向噪声大、只敢小步；人数翻倍，方向噪声减半、步长翻倍（完美缩放区）；方向已足够准后，再多问也迈不了更远（浪费区）。由双曲线可直接解出 $S/S_{\min} = 1 + B_{\mathrm{crit}}/B$，$E/E_{\min} = 1 + B/B_{\mathrm{crit}}$，例如 B 从临界值再翻倍：步数只从 $2S_{\min}$ 降到 $1.5S_{\min}$，样本却从 $2E_{\min}$ 涨到 $3E_{\min}$。图解页：https://claude.ai/artifact/2oP8DVbtx17BFt83nyYbE8
+**直观版（2026-09-23 复问）。** 把 B 想成"下山每步前问几个路人"：人少则方向噪声大、只敢小步；人数翻倍，方向噪声减半、步长翻倍（完美缩放区）；方向已足够准后，再多问也迈不了更远（浪费区）。由双曲线可直接解出 $S/S_{\min} = 1 + B_{\mathrm{crit}}/B$，$E/E_{\min} = 1 + B/B_{\mathrm{crit}}$，例如 B 从临界值再翻倍：步数只从 $2S_{\min}$ 降到 $1.5S_{\min}$，样本却从 $2E_{\min}$ 涨到 $3E_{\min}$。图解页：[在线](https://claude.ai/artifact/2oP8DVbtx17BFt83nyYbE8) · [本地](../../artifacts/files/V-14.html)
 
 ### 11.7 C 固定时，scaling law 是否能估出 N、D 各取多少 loss 最低（2026-09-20 追问）
 
@@ -380,7 +380,7 @@ $S_{\min}$ 是 batch 无限大时的最少步数，$E_{\min}$ 是 batch 极小�
 - **不含推理成本**：要大量部署时常故意 over-train，见 §11.9。
 - **约束形式是 $C \approx 6ND$**，即一遍过数据；数据重复多轮时（E2 的情形）D 的含义变了，见 §11.11。
 
-[A4 图板](https://claude.ai/artifact/E4C59fa4YoEvaWBgcTohCJ) 图 4 的滑块就是在做这件事：拖 C，读出两套分配下的 N 与 D。
+[A4 图板](https://claude.ai/artifact/E4C59fa4YoEvaWBgcTohCJ) · [本地](../../artifacts/files/V-10.html) 图 4 的滑块就是在做这件事：拖 C，读出两套分配下的 N 与 D。
 
 ### 11.8 "给预算算 loss 和分配"是不是 scaling law 最主要的作用（2026-09-20 追问）
 
@@ -405,7 +405,7 @@ $S_{\min}$ 是 batch 无限大时的最少步数，$E_{\min}$ 是 batch 极小�
 
 同样的算力，Gopher 把钱花在参数上，Chinchilla 把钱平分给参数和数据，后者在多数基准上更好，这就是"GPT-3 一代训练不足"的依据。
 
-和 $C \approx 6ND$ 联立就能把预算换成尺寸：$D = 20N \Rightarrow C = 120N^2 \Rightarrow N = \sqrt{C/120}$，$D = 20N$。[A4 图板](https://claude.ai/artifact/E4C59fa4YoEvaWBgcTohCJ) 图 4 的 Chinchilla 侧就是这两行。
+和 $C \approx 6ND$ 联立就能把预算换成尺寸：$D = 20N \Rightarrow C = 120N^2 \Rightarrow N = \sqrt{C/120}$，$D = 20N$。[A4 图板](https://claude.ai/artifact/E4C59fa4YoEvaWBgcTohCJ) · [本地](../../artifacts/files/V-10.html) 图 4 的 Chinchilla 侧就是这两行。
 
 三个限定：
 
@@ -458,7 +458,7 @@ $S_{\min}$ 是 batch 无限大时的最少步数，$E_{\min}$ 是 batch 极小�
 
 读图的三个坑：直线不代表进步快，一格就是 10 倍成本；loss 有不可约下限（Chinchilla 式里的 $E$），靠近下限时直线会变平，纯幂律的 Kaplan 式画不出这段弯曲；对数轴画不出 0 和负数。E2 的 `experiments/scaling-laws/fit.py` 正是这样做的：`np.polyfit(log N, log L, 1)`，斜率取负即 $\alpha_N$。
 
-图解页：https://claude.ai/artifact/D1D9TsrBmwka6mbDXHS85k
+图解页：[在线](https://claude.ai/artifact/D1D9TsrBmwka6mbDXHS85k) · [本地](../../artifacts/files/V-12.html)
 
 ### 11.13 关于不可约项的讨论主要是什么（2026-09-23 追问）
 
@@ -485,7 +485,7 @@ $$L = \underbrace{H(P)}_{\text{不可约：文本自身的熵}} + \underbrace{D_
 
 与 [[A1-transformer-decoder-next-token]] 的联系：不可约项就是 next-token 交叉熵目标在"模型完全等于真实分布"时的取值。
 
-图解页：https://claude.ai/artifact/YEqy5DigiFqQ2VdCw5SyHG
+图解页：[在线](https://claude.ai/artifact/YEqy5DigiFqQ2VdCw5SyHG) · [本地](../../artifacts/files/V-13.html)
 
 ### 11.14 为什么每 token 训练算力是 6N：正向 2N，反向 4N（2026-09-24 追问）
 
@@ -512,7 +512,7 @@ $$
 
 **没算进去的。** 注意力的 $QK^\top$ 与乘 $V$ 不含参数，Kaplan 记为每 token 正向 $2\,n_{\text{layer}}\,n_{\text{ctx}}\,d$，与 $2N \approx 24\,n_{\text{layer}}\,d^2$ 之比为 $n_{\text{ctx}}/(12d)$：GPT-3 约 1.4%，E1（$n_{\text{ctx}}=d=128$）约 8%。embedding 是查表不是乘法（§11.2）。LayerNorm、GELU、softmax 是逐元素的零头。第一层不需要把误差传给输入，省下的可忽略。工程上用激活重算省显存时会多跑一遍正向，实际约 $8ND$，这是实现开销，不改 $6ND$ 的定义。
 
-图解页：https://claude.ai/artifact/AtC9n7P2nMaBuEgm2a6NwL
+图解页：[在线](https://claude.ai/artifact/AtC9n7P2nMaBuEgm2a6NwL) · [本地](../../artifacts/files/V-15.html)
 
 ### 11.15 为什么正向按 $y \mathrel{+}= wx$ 核算（2026-09-24 追问）
 
@@ -742,14 +742,14 @@ E2（2026-09-20 完成两轮，见 `experiments/scaling-laws/E2-scaling-fit.md`�
 
 本卡相关的 Artifact 页面，全表见 [[artifacts]]（私有链接，需登录 claude.ai）。
 
-- [A4 Scaling Laws 图板](https://claude.ai/artifact/E4C59fa4YoEvaWBgcTohCJ)（本节图板（交互），2026-09-19）：拖 C 读出 Kaplan 与 Chinchilla 两套分配下的 N、D。对应 全卡；图 4 滑块对应 §11.7、§11.9。
-- [Scaling Laws 图画书](https://claude.ai/artifact/2g6By9u5K8WFcvXet23Ek9)（ELI5 图解，2026-09-23）：幂律的直觉版。对应 全卡。
-- [对数尺度图画书](https://claude.ai/artifact/D1D9TsrBmwka6mbDXHS85k)（ELI5 图解，2026-09-23）：为什么用双对数坐标。对应 §11.12。
-- [Loss 的地板](https://claude.ai/artifact/YEqy5DigiFqQ2VdCw5SyHG)（ELI5 图解，2026-09-23）：不可约项 E。对应 §11.13。
-- [临界 Batch 图画书](https://claude.ai/artifact/2oP8DVbtx17BFt83nyYbE8)（ELI5 图解，2026-09-23）：问路人的比喻，S/S_min 与 E/E_min。对应 §11.6。
-- [6ND 算力账本](https://claude.ai/artifact/AtC9n7P2nMaBuEgm2a6NwL)（ELI5 图解，2026-09-24）：正向 2N、反向 4N。对应 §11.14。
-- [KKT 小球与墙](https://claude.ai/artifact/GgtwRJP9EVyPFdzigvLgr9)（ELI5 图解（交互），2026-09-23）：约束优化四条件；卡内正文未引用。对应 §11.5 推导（拉格朗日乘子）的数学前置，推测。
-- [Robbins–Monro 步长](https://claude.ai/artifact/2mPAdELufA9km8DoNWSMk5)（ELI5 图解，2026-09-26）：步长必须趋于 0 的两个条件。对应 §11.20。
+- [A4 Scaling Laws 图板](https://claude.ai/artifact/E4C59fa4YoEvaWBgcTohCJ) · [本地](../../artifacts/files/V-10.html)（本节图板（交互），2026-09-19）：拖 C 读出 Kaplan 与 Chinchilla 两套分配下的 N、D。对应 全卡；图 4 滑块对应 §11.7、§11.9。
+- [Scaling Laws 图画书](https://claude.ai/artifact/2g6By9u5K8WFcvXet23Ek9) · [本地](../../artifacts/files/V-11.html)（ELI5 图解，2026-09-23）：幂律的直觉版。对应 全卡。
+- [对数尺度图画书](https://claude.ai/artifact/D1D9TsrBmwka6mbDXHS85k) · [本地](../../artifacts/files/V-12.html)（ELI5 图解，2026-09-23）：为什么用双对数坐标。对应 §11.12。
+- [Loss 的地板](https://claude.ai/artifact/YEqy5DigiFqQ2VdCw5SyHG) · [本地](../../artifacts/files/V-13.html)（ELI5 图解，2026-09-23）：不可约项 E。对应 §11.13。
+- [临界 Batch 图画书](https://claude.ai/artifact/2oP8DVbtx17BFt83nyYbE8) · [本地](../../artifacts/files/V-14.html)（ELI5 图解，2026-09-23）：问路人的比喻，S/S_min 与 E/E_min。对应 §11.6。
+- [6ND 算力账本](https://claude.ai/artifact/AtC9n7P2nMaBuEgm2a6NwL) · [本地](../../artifacts/files/V-15.html)（ELI5 图解，2026-09-24）：正向 2N、反向 4N。对应 §11.14。
+- [KKT 小球与墙](https://claude.ai/artifact/GgtwRJP9EVyPFdzigvLgr9) · [本地](../../artifacts/files/V-16.html)（ELI5 图解（交互），2026-09-23）：约束优化四条件；卡内正文未引用。对应 §11.5 推导（拉格朗日乘子）的数学前置，推测。
+- [Robbins–Monro 步长](https://claude.ai/artifact/2mPAdELufA9km8DoNWSMk5) · [本地](../../artifacts/files/V-17.html)（ELI5 图解，2026-09-26）：步长必须趋于 0 的两个条件。对应 §11.20。
 
 ## 掌握证据
 

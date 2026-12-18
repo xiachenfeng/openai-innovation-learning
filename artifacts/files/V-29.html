@@ -1,0 +1,386 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>GAE 前置地图</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{--bg:#F7F8FB;--fg:#1B2230;--muted:#5A6476;--line:#D5DAE5;--accent:#3B6BB3;--warm:#C27A10;--green:#2E8B57;--figbg:#FFFFFF;--panel:#FFFFFF;
+--display:"Noto Serif SC",serif;--body:"Noto Sans SC",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#12161E;--fg:#E4E8F0;--muted:#9AA4B6;--line:#2C3444;--accent:#8DB1EA;--warm:#F0B45C;--green:#6CC38F;--panel:#1A202B;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161E;--fg:#E4E8F0;--muted:#9AA4B6;--line:#2C3444;--accent:#8DB1EA;--warm:#F0B45C;--green:#6CC38F;--panel:#1A202B;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.65;
+padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+main{max-width:980px;margin:0 auto;display:grid;gap:28px}
+h1{font-family:var(--display);font-size:1.9rem;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:1.3rem;margin:0 0 10px}
+h3{font-family:var(--display);font-size:1.12rem;margin:0}
+.lede{color:var(--muted);max-width:65ch;margin:6px 0 0}
+.tag{font-size:.75rem;letter-spacing:.06em;color:var(--muted)}
+.fig{overflow-x:auto;border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--figbg)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.85rem;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+table.big{min-width:760px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{font-size:.78rem;letter-spacing:.05em;color:var(--muted);font-weight:600}
+table.big td:first-child{font-family:var(--mono);color:var(--accent);white-space:nowrap}
+table.big td:nth-child(2){font-weight:600}
+table.mini{min-width:480px}
+table.mini td:first-child{color:var(--muted);white-space:nowrap}
+p{max-width:70ch;margin:0}
+code{font-family:var(--mono);font-size:.86em}
+.steps{display:grid;gap:18px}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;padding:16px 16px 18px 0;border-top:1px solid var(--line)}
+.num{font-family:var(--mono);font-size:1.5rem;text-align:center;line-height:1.2;padding-top:2px}
+.step.base .num{color:var(--muted)} .step.value .num{color:var(--accent)} .step.policy .num{color:var(--warm)} .step.gae .num{color:#C0392B;font-size:1rem;padding-top:8px}
+.cont{display:grid;gap:10px;min-width:0}
+.key{font-size:1rem}
+.key b{color:var(--fg);background:linear-gradient(transparent 60%,color-mix(in srgb,var(--accent) 22%,transparent) 60%)}
+.note{color:var(--muted);font-size:.88rem}
+.svgrow{display:flex;flex-wrap:wrap;gap:16px}
+.svgbox{overflow-x:auto;max-width:100%}
+svg{max-width:none;height:auto}
+.axis{stroke:var(--line);stroke-width:1}
+.b-r{fill:var(--accent)} .b-v{fill:var(--warm)} .b-g{fill:var(--green)}
+.t-cap{fill:var(--muted);font-size:11px} .t-val{fill:var(--fg);font-size:9.5px;font-family:var(--mono)} .t-lab{fill:var(--muted);font-size:10px}
+.t-lab2{fill:var(--fg);font-size:12px} .t-in{fill:#fff;font-size:11px;font-family:var(--mono)}
+.ring1{fill:none;stroke:var(--line);stroke-width:1.5} .ring2{fill:none;stroke:var(--line);stroke-width:1} .ring3{fill:#C0392B;opacity:.85}
+.dot{fill:var(--accent);opacity:.85}
+.tele{font-family:var(--mono);font-size:.82rem;display:grid;gap:4px;overflow-x:auto;padding:10px 12px;border-left:3px solid #C0392B;background:var(--panel)}
+.tele div{white-space:nowrap} .tele s{color:#C0392B} .tele-ok{color:var(--green)}
+.inter{display:grid;gap:8px} .inter label{font-weight:600}
+input[type=range]{width:min(360px,100%)}
+input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+<main>
+<header>
+<div class="tag">B1 追问图板 · 2026-10-22 · 非 OpenAI 前置知识</div>
+<h1>理解 GAE 之前要懂的十个概念</h1>
+<p class="lede">GAE 是两条线的汇合点。<span style="color:var(--accent)">价值估计线</span>回答"回报怎么估、偏差和方差怎么取舍"；<span style="color:var(--warm)">策略梯度线</span>回答"用什么信号给动作打分"。GAE 把前一条线的 λ 加权，搬到后一条线的优势估计上。</p>
+</header>
+<section>
+<h2>图 1　前置依赖图</h2>
+<div class="legend"><span>蓝框：价值估计线 ③～⑥</span><span>橙框：策略梯度线 ⑦～⑩</span><span>红框：GAE；灰框：下游</span></div>
+<div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  M["⓪ 期望、方差、无偏估计<br/>几何级数"]:::data
+  MDP["① MDP：回报 Gₜ、折扣 γ"]:::data
+  V["② 价值函数 V、Q<br/>Bellman 方程"]:::model
+  PG["⑦ 策略梯度定理<br/>REINFORCE"]:::model
+  MC["③ 蒙特卡洛回报<br/>无偏、方差大"]:::data
+  TD["④ TD(0)：残差 δₜ<br/>方差小、随 V 有偏"]:::data
+  BL["⑧ 基线 b(s)<br/>减方差、不改期望"]:::model
+  NS["⑤ n-step 回报<br/>前 n 步真奖励 + V 收尾"]:::data
+  ADV["⑨ 优势 A = Q − V"]:::model
+  LAM["⑥ TD(λ)：λ-return<br/>对所有 n-step 指数加权"]:::data
+  AC["⑩ Actor-critic<br/>学一个 Vᵩ 当基线"]:::model
+  GAE["GAE：Âₜ = Σ (γλ)ˡ δₜ₊ₗ"]:::loss
+  PPO["TRPO + GAE（2015）<br/>PPO 截断 GAE（2017）→ RLHF"]:::frozen
+  M --> MDP
+  MDP -->|"定义要估的量"| V
+  MDP -->|"对期望回报求梯度"| PG
+  V -->|"直接采样"| MC
+  V -->|"自举一步"| TD
+  PG -->|"梯度方差太大"| BL
+  MC -->|"一端"| NS
+  TD -->|"另一端"| NS
+  BL -->|"基线取 V(s)"| ADV
+  V --> ADV
+  NS -->|"不想手选 n"| LAM
+  ADV -->|"用网络估 V"| AC
+  LAM -->|"λ 加权搬到<br/>优势估计上"| GAE
+  AC -->|"V 等于真值时<br/>E[δₜ] = A"| GAE
+  GAE --> PPO
+
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div>
+</section>
+<section>
+<h2>逐个讲</h2>
+<div class="steps">
+<section class="step base"><div class="num">⓪</div><div class="cont"><h3>偏差、方差、几何级数</h3><p class="key">估计量的两种坏法：<b>瞄偏了</b>（偏差）和<b>手抖</b>（方差）。GAE 整篇在两者间调旋钮。</p><div class="svgrow"><div class="svgbox"><svg viewBox="0 0 200 224" width="200" role="img" aria-label="无偏、方差大（像 ③ 蒙特卡洛）"><circle cx="100" cy="100" r="80" class="ring1"/><circle cx="100" cy="100" r="55" class="ring2"/><circle cx="100" cy="100" r="30" class="ring1"/><circle cx="100" cy="100" r="10" class="ring3"/><circle cx="62.0" cy="115.2" r="4.5" class="dot"/><circle cx="130.4" cy="65.8" r="4.5" class="dot"/><circle cx="111.4" cy="141.8" r="4.5" class="dot"/><circle cx="77.2" cy="73.4" r="4.5" class="dot"/><circle cx="141.8" cy="119.0" r="4.5" class="dot"/><circle cx="92.4" cy="103.8" r="4.5" class="dot"/><circle cx="119.0" cy="92.4" r="4.5" class="dot"/><circle cx="54.4" cy="96.2" r="4.5" class="dot"/><text x="100" y="218" text-anchor="middle" class="t-lab2">无偏、方差大（像 ③ 蒙特卡洛）</text></svg></div><div class="svgbox"><svg viewBox="0 0 200 224" width="200" role="img" aria-label="有偏、方差小（像 ④ TD）"><circle cx="100" cy="100" r="80" class="ring1"/><circle cx="100" cy="100" r="55" class="ring2"/><circle cx="100" cy="100" r="30" class="ring1"/><circle cx="100" cy="100" r="10" class="ring3"/><circle cx="129.0" cy="103.6" r="4.5" class="dot"/><circle cx="145.2" cy="91.9" r="4.5" class="dot"/><circle cx="140.7" cy="109.9" r="4.5" class="dot"/><circle cx="132.6" cy="93.7" r="4.5" class="dot"/><circle cx="147.9" cy="104.5" r="4.5" class="dot"/><circle cx="136.2" cy="100.9" r="4.5" class="dot"/><circle cx="142.5" cy="98.2" r="4.5" class="dot"/><circle cx="127.2" cy="99.1" r="4.5" class="dot"/><text x="100" y="218" text-anchor="middle" class="t-lab2">有偏、方差小（像 ④ TD）</text></svg></div></div><div class="svgrow"><div class="svgbox"><svg viewBox="0 0 440 176" width="440" role="img" aria-label="γλ=0.94：(γλ)ˡ 逐项衰减"><text x="10" y="14" class="t-cap">γλ=0.94：(γλ)ˡ 逐项衰减</text><line x1="10" x2="430" y1="142" y2="142" class="axis"/><rect x="14.0" y="22.0" width="34" height="120.0" rx="2" class="b-r"/><text x="31.0" y="18.0" class="t-val" text-anchor="middle">1.00</text><text x="31.0" y="164" class="t-lab" text-anchor="middle">0</text><rect x="56.0" y="29.1" width="34" height="112.9" rx="2" class="b-r"/><text x="73.0" y="25.1" class="t-val" text-anchor="middle">0.94</text><text x="73.0" y="164" class="t-lab" text-anchor="middle">1</text><rect x="98.0" y="35.9" width="34" height="106.1" rx="2" class="b-r"/><text x="115.0" y="31.9" class="t-val" text-anchor="middle">0.88</text><text x="115.0" y="164" class="t-lab" text-anchor="middle">2</text><rect x="140.0" y="42.2" width="34" height="99.8" rx="2" class="b-r"/><text x="157.0" y="38.2" class="t-val" text-anchor="middle">0.83</text><text x="157.0" y="164" class="t-lab" text-anchor="middle">3</text><rect x="182.0" y="48.1" width="34" height="93.9" rx="2" class="b-r"/><text x="199.0" y="44.1" class="t-val" text-anchor="middle">0.78</text><text x="199.0" y="164" class="t-lab" text-anchor="middle">4</text><rect x="224.0" y="53.7" width="34" height="88.3" rx="2" class="b-r"/><text x="241.0" y="49.7" class="t-val" text-anchor="middle">0.74</text><text x="241.0" y="164" class="t-lab" text-anchor="middle">5</text><rect x="266.0" y="59.0" width="34" height="83.0" rx="2" class="b-r"/><text x="283.0" y="55.0" class="t-val" text-anchor="middle">0.69</text><text x="283.0" y="164" class="t-lab" text-anchor="middle">6</text><rect x="308.0" y="63.9" width="34" height="78.1" rx="2" class="b-r"/><text x="325.0" y="59.9" class="t-val" text-anchor="middle">0.65</text><text x="325.0" y="164" class="t-lab" text-anchor="middle">7</text><rect x="350.0" y="68.5" width="34" height="73.5" rx="2" class="b-r"/><text x="367.0" y="64.5" class="t-val" text-anchor="middle">0.61</text><text x="367.0" y="164" class="t-lab" text-anchor="middle">8</text><rect x="392.0" y="72.9" width="34" height="69.1" rx="2" class="b-r"/><text x="409.0" y="68.9" class="t-val" text-anchor="middle">0.58</text><text x="409.0" y="164" class="t-lab" text-anchor="middle">9</text></svg></div><div class="svgbox"><svg viewBox="0 0 440 176" width="440" role="img" aria-label="γλ=0.5：衰减很快"><text x="10" y="14" class="t-cap">γλ=0.5：衰减很快</text><line x1="10" x2="430" y1="142" y2="142" class="axis"/><rect x="14.0" y="22.0" width="34" height="120.0" rx="2" class="b-v"/><text x="31.0" y="18.0" class="t-val" text-anchor="middle">1.00</text><text x="31.0" y="164" class="t-lab" text-anchor="middle">0</text><rect x="56.0" y="82.0" width="34" height="60.0" rx="2" class="b-v"/><text x="73.0" y="78.0" class="t-val" text-anchor="middle">0.50</text><text x="73.0" y="164" class="t-lab" text-anchor="middle">1</text><rect x="98.0" y="112.0" width="34" height="30.0" rx="2" class="b-v"/><text x="115.0" y="108.0" class="t-val" text-anchor="middle">0.25</text><text x="115.0" y="164" class="t-lab" text-anchor="middle">2</text><rect x="140.0" y="127.0" width="34" height="15.0" rx="2" class="b-v"/><text x="157.0" y="123.0" class="t-val" text-anchor="middle">0.12</text><text x="157.0" y="164" class="t-lab" text-anchor="middle">3</text><rect x="182.0" y="134.5" width="34" height="7.5" rx="2" class="b-v"/><text x="199.0" y="130.5" class="t-val" text-anchor="middle">0.06</text><text x="199.0" y="164" class="t-lab" text-anchor="middle">4</text><rect x="224.0" y="138.2" width="34" height="3.8" rx="2" class="b-v"/><text x="241.0" y="134.2" class="t-val" text-anchor="middle">0.03</text><text x="241.0" y="164" class="t-lab" text-anchor="middle">5</text><rect x="266.0" y="140.1" width="34" height="1.9" rx="2" class="b-v"/><text x="283.0" y="136.1" class="t-val" text-anchor="middle">0.02</text><text x="283.0" y="164" class="t-lab" text-anchor="middle">6</text><rect x="308.0" y="141.1" width="34" height="0.9" rx="2" class="b-v"/><text x="325.0" y="137.1" class="t-val" text-anchor="middle">0.01</text><text x="325.0" y="164" class="t-lab" text-anchor="middle">7</text><rect x="350.0" y="141.5" width="34" height="0.5" rx="2" class="b-v"/><text x="367.0" y="137.5" class="t-val" text-anchor="middle">0.00</text><text x="367.0" y="164" class="t-lab" text-anchor="middle">8</text><rect x="392.0" y="141.8" width="34" height="0.5" rx="2" class="b-v"/><text x="409.0" y="137.8" class="t-val" text-anchor="middle">0.00</text><text x="409.0" y="164" class="t-lab" text-anchor="middle">9</text></svg></div></div><p class="note">两个靶子：蒙特卡洛（Monte Carlo，③）每次用整条轨迹的真实奖励，平均落在靶心但很散；TD（时序差分，④）靠 V 的猜测，很集中但 V 不准时整体偏离靶心。</p><p class="note">记号：(γλ)ˡ 读作“γλ 的 l 次方”，l 是往后第几步。几何级数：Σ xˡ = 1/(1−x)。γλ=0.94 时约 17 项的总权重，半衰期约 11 步。</p></div></section><section class="step base"><div class="num">①</div><div class="cont"><h3>MDP 与折扣回报</h3><p class="key"><code>Gₜ = rₜ + γ·rₜ₊₁ + γ²·rₜ₊₂ + …</code>　γ 决定"看多远"：有效视野 ≈ 1/(1−γ)。</p><div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  S0(["sₜ"]):::data -->|"动作 aₜ"| R0["奖励 rₜ"]:::human
+  R0 --> S1(["sₜ₊₁"]):::data
+  S1 -->|"aₜ₊₁"| R1["rₜ₊₁，乘 γ"]:::human
+  R1 --> S2(["sₜ₊₂"]):::data
+  S2 -->|"aₜ₊₂"| R2["rₜ₊₂，乘 γ²"]:::human
+  R2 --> E["… 累加 = Gₜ"]:::loss
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div><div class="svgrow"><div class="svgbox"><svg viewBox="0 0 440 176" width="440" role="img" aria-label="γ=0.99：第 k 步奖励的权重 γᵏ"><text x="10" y="14" class="t-cap">γ=0.99：第 k 步奖励的权重 γᵏ</text><line x1="10" x2="430" y1="142" y2="142" class="axis"/><rect x="14.0" y="22.0" width="34" height="120.0" rx="2" class="b-r"/><text x="31.0" y="18.0" class="t-val" text-anchor="middle">1.00</text><text x="31.0" y="164" class="t-lab" text-anchor="middle">0</text><rect x="56.0" y="33.5" width="34" height="108.5" rx="2" class="b-r"/><text x="73.0" y="29.5" class="t-val" text-anchor="middle">0.90</text><text x="73.0" y="164" class="t-lab" text-anchor="middle">10</text><rect x="98.0" y="43.9" width="34" height="98.1" rx="2" class="b-r"/><text x="115.0" y="39.9" class="t-val" text-anchor="middle">0.82</text><text x="115.0" y="164" class="t-lab" text-anchor="middle">20</text><rect x="140.0" y="53.2" width="34" height="88.8" rx="2" class="b-r"/><text x="157.0" y="49.2" class="t-val" text-anchor="middle">0.74</text><text x="157.0" y="164" class="t-lab" text-anchor="middle">30</text><rect x="182.0" y="61.7" width="34" height="80.3" rx="2" class="b-r"/><text x="199.0" y="57.7" class="t-val" text-anchor="middle">0.67</text><text x="199.0" y="164" class="t-lab" text-anchor="middle">40</text><rect x="224.0" y="69.4" width="34" height="72.6" rx="2" class="b-r"/><text x="241.0" y="65.4" class="t-val" text-anchor="middle">0.61</text><text x="241.0" y="164" class="t-lab" text-anchor="middle">50</text><rect x="266.0" y="76.3" width="34" height="65.7" rx="2" class="b-r"/><text x="283.0" y="72.3" class="t-val" text-anchor="middle">0.55</text><text x="283.0" y="164" class="t-lab" text-anchor="middle">60</text><rect x="308.0" y="82.6" width="34" height="59.4" rx="2" class="b-r"/><text x="325.0" y="78.6" class="t-val" text-anchor="middle">0.49</text><text x="325.0" y="164" class="t-lab" text-anchor="middle">70</text><rect x="350.0" y="88.3" width="34" height="53.7" rx="2" class="b-r"/><text x="367.0" y="84.3" class="t-val" text-anchor="middle">0.45</text><text x="367.0" y="164" class="t-lab" text-anchor="middle">80</text><rect x="392.0" y="93.4" width="34" height="48.6" rx="2" class="b-r"/><text x="409.0" y="89.4" class="t-val" text-anchor="middle">0.40</text><text x="409.0" y="164" class="t-lab" text-anchor="middle">90</text></svg></div><div class="svgbox"><svg viewBox="0 0 440 176" width="440" role="img" aria-label="γ=0.9：几十步后基本看不见"><text x="10" y="14" class="t-cap">γ=0.9：几十步后基本看不见</text><line x1="10" x2="430" y1="142" y2="142" class="axis"/><rect x="14.0" y="22.0" width="34" height="120.0" rx="2" class="b-v"/><text x="31.0" y="18.0" class="t-val" text-anchor="middle">1.00</text><text x="31.0" y="164" class="t-lab" text-anchor="middle">0</text><rect x="56.0" y="100.2" width="34" height="41.8" rx="2" class="b-v"/><text x="73.0" y="96.2" class="t-val" text-anchor="middle">0.35</text><text x="73.0" y="164" class="t-lab" text-anchor="middle">10</text><rect x="98.0" y="127.4" width="34" height="14.6" rx="2" class="b-v"/><text x="115.0" y="123.4" class="t-val" text-anchor="middle">0.12</text><text x="115.0" y="164" class="t-lab" text-anchor="middle">20</text><rect x="140.0" y="136.9" width="34" height="5.1" rx="2" class="b-v"/><text x="157.0" y="132.9" class="t-val" text-anchor="middle">0.04</text><text x="157.0" y="164" class="t-lab" text-anchor="middle">30</text><rect x="182.0" y="140.2" width="34" height="1.8" rx="2" class="b-v"/><text x="199.0" y="136.2" class="t-val" text-anchor="middle">0.01</text><text x="199.0" y="164" class="t-lab" text-anchor="middle">40</text><rect x="224.0" y="141.4" width="34" height="0.6" rx="2" class="b-v"/><text x="241.0" y="137.4" class="t-val" text-anchor="middle">0.01</text><text x="241.0" y="164" class="t-lab" text-anchor="middle">50</text><rect x="266.0" y="141.8" width="34" height="0.5" rx="2" class="b-v"/><text x="283.0" y="137.8" class="t-val" text-anchor="middle">0.00</text><text x="283.0" y="164" class="t-lab" text-anchor="middle">60</text><rect x="308.0" y="141.9" width="34" height="0.5" rx="2" class="b-v"/><text x="325.0" y="137.9" class="t-val" text-anchor="middle">0.00</text><text x="325.0" y="164" class="t-lab" text-anchor="middle">70</text><rect x="350.0" y="142.0" width="34" height="0.5" rx="2" class="b-v"/><text x="367.0" y="138.0" class="t-val" text-anchor="middle">0.00</text><text x="367.0" y="164" class="t-lab" text-anchor="middle">80</text><rect x="392.0" y="142.0" width="34" height="0.5" rx="2" class="b-v"/><text x="409.0" y="138.0" class="t-val" text-anchor="middle">0.00</text><text x="409.0" y="164" class="t-lab" text-anchor="middle">90</text></svg></div></div></div></section><section class="step value"><div class="num">②</div><div class="cont"><h3>价值函数与 Bellman 方程</h3><p class="key"><b>V(s)</b>：从 s 出发平均能拿多少。<b>Q(s,a)</b>：先做 a 再按策略走。两者互相定义。</p><div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  V["V(s)"]:::model
+  Q1["Q(s, a1)"]:::model
+  Q2["Q(s, a2)"]:::model
+  N1["r + γ·V(s′)"]:::data
+  N2["r + γ·V(s′)"]:::data
+  V -->|"按 π 取平均"| Q1
+  V -->|"按 π 取平均"| Q2
+  Q1 -->|"走一步"| N1
+  Q2 -->|"走一步"| N2
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div><p class="note">Bellman：<code>V(s) = E[ r + γ·V(s′) ]</code>。等式两边的差就是 ④ 的 δ。</p></div></section><section class="step value"><div class="num">③</div><div class="cont"><h3>蒙特卡洛回报</h3><p class="key"><b>等到结束，把真实奖励全加起来</b>。没有任何猜测，所以无偏；但每一步的运气都算进去。</p><div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  A(["sₜ"]):::data --> B["rₜ"]:::human --> C["rₜ₊₁"]:::human --> D["rₜ₊₂"]:::human --> E["… 直到终点"]:::human
+  E --> G["Gₜ = 全部相加<br/>无偏、方差大"]:::loss
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div></div></section><section class="step value"><div class="num">④</div><div class="cont"><h3>TD(0) 与 TD 残差 δ</h3><p class="key"><b>只走一步，剩下交给 V 猜</b>。<code>δₜ = rₜ + γ·V(sₜ₊₁) − V(sₜ)</code>：走一步后"比预期好多少"。</p><div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  A(["sₜ，预期 V(sₜ)"]):::data --> B["真实奖励 rₜ"]:::human --> C(["sₜ₊₁"]):::data
+  C --> D["用 V(sₜ₊₁) 估剩下的"]:::model
+  D --> E["δₜ = rₜ + γV(sₜ₊₁) − V(sₜ)<br/>方差小、随 V 有偏"]:::loss
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div><div class="tbl"><table class="mini"><thead><tr><th></th><th>③ 蒙特卡洛</th><th>④ TD(0)</th></tr></thead><tbody>
+<tr><td>目标</td><td>整条轨迹的真实回报 Gₜ</td><td>rₜ + γ·V(sₜ₊₁)</td></tr>
+<tr><td>例子（γ=1，奖励 1,0,0,5）</td><td>G_0 = 6</td><td>1 + V(s_1) = 1 + 3.5 = 4.5</td></tr>
+<tr><td>要等多久</td><td>等到终点</td><td>一步</td></tr>
+<tr><td>偏差</td><td>无</td><td>V 不准就有</td></tr>
+<tr><td>方差</td><td>大：每一步的随机性都累进来</td><td>小：只有一步随机</td></tr>
+<tr><td>在 GAE 里</td><td>λ = 1</td><td>λ = 0</td></tr></tbody></table></div></div></section><section class="step value"><div class="num">⑤</div><div class="cont"><h3>n-step 回报</h3><p class="key"><b>前 n 步用真奖励，第 n 步用 V 收尾</b>。n 从 1 到 ∞，就是从 TD 滑到 MC。</p><div class="svgrow"><div class="svgbox"><svg viewBox="0 0 460 184" width="460" role="img" aria-label="n-step 回报格子"><text x="0" y="26" class="t-lab2">n=1</text><rect x="86" y="8" width="48" height="26" rx="3" class="b-r"/><text x="110.0" y="25" text-anchor="middle" class="t-in">r</text><rect x="138" y="8" width="48" height="26" rx="3" class="b-v"/><text x="162.0" y="25" text-anchor="middle" class="t-in">V</text><text x="0" y="62" class="t-lab2">n=2</text><rect x="86" y="44" width="48" height="26" rx="3" class="b-r"/><text x="110.0" y="61" text-anchor="middle" class="t-in">r</text><rect x="138" y="44" width="48" height="26" rx="3" class="b-r"/><text x="162.0" y="61" text-anchor="middle" class="t-in">r+1</text><rect x="190" y="44" width="48" height="26" rx="3" class="b-v"/><text x="214.0" y="61" text-anchor="middle" class="t-in">V</text><text x="0" y="98" class="t-lab2">n=3</text><rect x="86" y="80" width="48" height="26" rx="3" class="b-r"/><text x="110.0" y="97" text-anchor="middle" class="t-in">r</text><rect x="138" y="80" width="48" height="26" rx="3" class="b-r"/><text x="162.0" y="97" text-anchor="middle" class="t-in">r+1</text><rect x="190" y="80" width="48" height="26" rx="3" class="b-r"/><text x="214.0" y="97" text-anchor="middle" class="t-in">r+2</text><rect x="242" y="80" width="48" height="26" rx="3" class="b-v"/><text x="266.0" y="97" text-anchor="middle" class="t-in">V</text><text x="0" y="134" class="t-lab2">n=∞（MC）</text><rect x="86" y="116" width="48" height="26" rx="3" class="b-r"/><text x="110.0" y="133" text-anchor="middle" class="t-in">r</text><rect x="138" y="116" width="48" height="26" rx="3" class="b-r"/><text x="162.0" y="133" text-anchor="middle" class="t-in">r+1</text><rect x="190" y="116" width="48" height="26" rx="3" class="b-r"/><text x="214.0" y="133" text-anchor="middle" class="t-in">r+2</text><rect x="242" y="116" width="48" height="26" rx="3" class="b-r"/><text x="266.0" y="133" text-anchor="middle" class="t-in">r+3</text><rect x="294" y="116" width="48" height="26" rx="3" class="b-r"/><text x="318.0" y="133" text-anchor="middle" class="t-in">r+4</text><rect x="346" y="116" width="48" height="26" rx="3" class="b-r"/><text x="370.0" y="133" text-anchor="middle" class="t-in">r+5</text><text x="402" y="134" class="t-lab2">终点</text><text x="86" y="164" class="t-cap">蓝 = 真实奖励（带来方差）　橙 = V 的估计（带来偏差）</text></svg></div></div></div></section><section class="step value"><div class="num">⑥</div><div class="cont"><h3>TD(λ)：λ-return</h3><p class="key"><b>不选 n，全部 n 一起要</b>，按 <code>(1−λ)·λⁿ⁻¹</code> 加权平均。λ 就是那个旋钮。</p><div class="svgrow"><div class="svgbox"><svg viewBox="0 0 356 176" width="356" role="img" aria-label="λ=0.5：权重集中在短的 n"><text x="10" y="14" class="t-cap">λ=0.5：权重集中在短的 n</text><line x1="10" x2="346" y1="142" y2="142" class="axis"/><rect x="14.0" y="22.0" width="34" height="120.0" rx="2" class="b-v"/><text x="31.0" y="18.0" class="t-val" text-anchor="middle">0.50</text><text x="31.0" y="164" class="t-lab" text-anchor="middle">n=1</text><rect x="56.0" y="82.0" width="34" height="60.0" rx="2" class="b-v"/><text x="73.0" y="78.0" class="t-val" text-anchor="middle">0.25</text><text x="73.0" y="164" class="t-lab" text-anchor="middle">n=2</text><rect x="98.0" y="112.0" width="34" height="30.0" rx="2" class="b-v"/><text x="115.0" y="108.0" class="t-val" text-anchor="middle">0.12</text><text x="115.0" y="164" class="t-lab" text-anchor="middle">n=3</text><rect x="140.0" y="127.0" width="34" height="15.0" rx="2" class="b-v"/><text x="157.0" y="123.0" class="t-val" text-anchor="middle">0.06</text><text x="157.0" y="164" class="t-lab" text-anchor="middle">n=4</text><rect x="182.0" y="134.5" width="34" height="7.5" rx="2" class="b-v"/><text x="199.0" y="130.5" class="t-val" text-anchor="middle">0.03</text><text x="199.0" y="164" class="t-lab" text-anchor="middle">n=5</text><rect x="224.0" y="138.2" width="34" height="3.8" rx="2" class="b-v"/><text x="241.0" y="134.2" class="t-val" text-anchor="middle">0.02</text><text x="241.0" y="164" class="t-lab" text-anchor="middle">n=6</text><rect x="266.0" y="140.1" width="34" height="1.9" rx="2" class="b-v"/><text x="283.0" y="136.1" class="t-val" text-anchor="middle">0.01</text><text x="283.0" y="164" class="t-lab" text-anchor="middle">n=7</text><rect x="308.0" y="141.1" width="34" height="0.9" rx="2" class="b-v"/><text x="325.0" y="137.1" class="t-val" text-anchor="middle">0.00</text><text x="325.0" y="164" class="t-lab" text-anchor="middle">n=8</text></svg></div><div class="svgbox"><svg viewBox="0 0 356 176" width="356" role="img" aria-label="λ=0.9：长的 n 也分到权重"><text x="10" y="14" class="t-cap">λ=0.9：长的 n 也分到权重</text><line x1="10" x2="346" y1="142" y2="142" class="axis"/><rect x="14.0" y="118.0" width="34" height="24.0" rx="2" class="b-r"/><text x="31.0" y="114.0" class="t-val" text-anchor="middle">0.10</text><text x="31.0" y="164" class="t-lab" text-anchor="middle">n=1</text><rect x="56.0" y="120.4" width="34" height="21.6" rx="2" class="b-r"/><text x="73.0" y="116.4" class="t-val" text-anchor="middle">0.09</text><text x="73.0" y="164" class="t-lab" text-anchor="middle">n=2</text><rect x="98.0" y="122.6" width="34" height="19.4" rx="2" class="b-r"/><text x="115.0" y="118.6" class="t-val" text-anchor="middle">0.08</text><text x="115.0" y="164" class="t-lab" text-anchor="middle">n=3</text><rect x="140.0" y="124.5" width="34" height="17.5" rx="2" class="b-r"/><text x="157.0" y="120.5" class="t-val" text-anchor="middle">0.07</text><text x="157.0" y="164" class="t-lab" text-anchor="middle">n=4</text><rect x="182.0" y="126.3" width="34" height="15.7" rx="2" class="b-r"/><text x="199.0" y="122.3" class="t-val" text-anchor="middle">0.07</text><text x="199.0" y="164" class="t-lab" text-anchor="middle">n=5</text><rect x="224.0" y="127.8" width="34" height="14.2" rx="2" class="b-r"/><text x="241.0" y="123.8" class="t-val" text-anchor="middle">0.06</text><text x="241.0" y="164" class="t-lab" text-anchor="middle">n=6</text><rect x="266.0" y="129.2" width="34" height="12.8" rx="2" class="b-r"/><text x="283.0" y="125.2" class="t-val" text-anchor="middle">0.05</text><text x="283.0" y="164" class="t-lab" text-anchor="middle">n=7</text><rect x="308.0" y="130.5" width="34" height="11.5" rx="2" class="b-r"/><text x="325.0" y="126.5" class="t-val" text-anchor="middle">0.05</text><text x="325.0" y="164" class="t-lab" text-anchor="middle">n=8</text></svg></div></div></div></section><section class="step policy"><div class="num">⑦</div><div class="cont"><h3>策略梯度定理、REINFORCE</h3><p class="key"><b>打分高的动作，提高它的概率</b>。<code>∇J = E[ ∇log π(a|s) · Ψₜ ]</code>，Ψₜ 是打分。</p><div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  P["策略 π_θ 采样轨迹"]:::model --> T[("每步记 sₜ, aₜ")]:::data
+  T --> D["∇log π(aₜ|sₜ)<br/>让 aₜ 更可能的方向"]:::model
+  T --> S["打分 Ψₜ"]:::loss
+  D --> U["方向 × 打分，求平均"]:::model
+  S --> U
+  U --> TH["更新 θ"]:::model
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div><p class="note">REINFORCE 取 Ψₜ = 回报。问题：打分噪声大，梯度方差大。⑧～⑩ 和 GAE 都在换一个更好的 Ψₜ。</p></div></section><section class="step policy"><div class="num">⑧</div><div class="cont"><h3>基线</h3><p class="key"><b>减去一个只看状态的数，期望不变，方差变小</b>。回报全是正的时候，没有基线就分不出好坏。</p><div class="svgrow"><div class="svgbox"><svg viewBox="0 0 201 176" width="201" role="img" aria-label="原始回报：全是正的 → 全部被推高"><text x="10" y="14" class="t-cap">原始回报：全是正的 → 全部被推高</text><line x1="10" x2="191" y1="142" y2="142" class="axis"/><rect x="14.0" y="42.0" width="34" height="100.0" rx="2" class="b-r"/><text x="31.0" y="38.0" class="t-val" text-anchor="middle">10</text><text x="31.0" y="164" class="t-lab" text-anchor="middle">轨迹1</text><rect x="56.0" y="32.0" width="34" height="110.0" rx="2" class="b-r"/><text x="73.0" y="28.0" class="t-val" text-anchor="middle">11</text><text x="73.0" y="164" class="t-lab" text-anchor="middle">轨迹2</text><rect x="98.0" y="52.0" width="34" height="90.0" rx="2" class="b-r"/><text x="115.0" y="48.0" class="t-val" text-anchor="middle">9</text><text x="115.0" y="164" class="t-lab" text-anchor="middle">轨迹3</text><rect x="140.0" y="22.0" width="34" height="120.0" rx="2" class="b-r"/><text x="157.0" y="18.0" class="t-val" text-anchor="middle">12</text><text x="157.0" y="164" class="t-lab" text-anchor="middle">轨迹4</text></svg></div><div class="svgbox"><svg viewBox="0 0 188 176" width="188" role="img" aria-label="减去基线 10.5：有升有降"><text x="10" y="14" class="t-cap">减去基线 10.5：有升有降</text><line x1="10" x2="178" y1="82.0" y2="82.0" class="axis"/><rect x="14.0" y="82.0" width="34" height="20.0" rx="2" class="b-v"/><text x="31.0" y="114.0" class="t-val" text-anchor="middle">-0.5</text><text x="31.0" y="162" class="t-lab" text-anchor="middle">轨迹1</text><rect x="56.0" y="62.0" width="34" height="20.0" rx="2" class="b-r"/><text x="73.0" y="58.0" class="t-val" text-anchor="middle">+0.5</text><text x="73.0" y="162" class="t-lab" text-anchor="middle">轨迹2</text><rect x="98.0" y="82.0" width="34" height="60.0" rx="2" class="b-v"/><text x="115.0" y="154.0" class="t-val" text-anchor="middle">-1.5</text><text x="115.0" y="162" class="t-lab" text-anchor="middle">轨迹3</text><rect x="140.0" y="22.0" width="34" height="60.0" rx="2" class="b-r"/><text x="157.0" y="18.0" class="t-val" text-anchor="middle">+1.5</text><text x="157.0" y="162" class="t-lab" text-anchor="middle">轨迹4</text></svg></div></div></div></section><section class="step policy"><div class="num">⑨</div><div class="cont"><h3>优势 A = Q − V</h3><p class="key"><b>这个动作比"平均水平"好多少</b>。基线取 V(s)，打分就变成优势。</p><div class="svgrow"><div class="svgbox"><svg viewBox="0 0 269 176" width="269" role="img" aria-label="Q(s,a)：每个动作的期望回报；V(s)=5 是平均"><text x="10" y="14" class="t-cap">Q(s,a)：每个动作的期望回报；V(s)=5 是平均</text><line x1="10" x2="259" y1="142" y2="142" class="axis"/><rect x="14.0" y="22.0" width="34" height="120.0" rx="2" class="b-r"/><text x="31.0" y="18.0" class="t-val" text-anchor="middle">7</text><text x="31.0" y="164" class="t-lab" text-anchor="middle">向左</text><rect x="56.0" y="56.3" width="34" height="85.7" rx="2" class="b-r"/><text x="73.0" y="52.3" class="t-val" text-anchor="middle">5</text><text x="73.0" y="164" class="t-lab" text-anchor="middle">向前</text><rect x="98.0" y="90.6" width="34" height="51.4" rx="2" class="b-r"/><text x="115.0" y="86.6" class="t-val" text-anchor="middle">3</text><text x="115.0" y="164" class="t-lab" text-anchor="middle">向右</text></svg></div><div class="svgbox"><svg viewBox="0 0 161 176" width="161" role="img" aria-label="A = Q − V：比平均好多少"><text x="10" y="14" class="t-cap">A = Q − V：比平均好多少</text><line x1="10" x2="151" y1="82.0" y2="82.0" class="axis"/><rect x="14.0" y="22.0" width="34" height="60.0" rx="2" class="b-r"/><text x="31.0" y="18.0" class="t-val" text-anchor="middle">+2</text><text x="31.0" y="162" class="t-lab" text-anchor="middle">向左</text><rect x="56.0" y="82.0" width="34" height="0.5" rx="2" class="b-g"/><text x="73.0" y="78.0" class="t-val" text-anchor="middle">+0</text><text x="73.0" y="162" class="t-lab" text-anchor="middle">向前</text><rect x="98.0" y="82.0" width="34" height="60.0" rx="2" class="b-v"/><text x="115.0" y="154.0" class="t-val" text-anchor="middle">-2</text><text x="115.0" y="162" class="t-lab" text-anchor="middle">向右</text></svg></div></div><p class="note">关键恒等式：V 是真值时，<code>E[ δₜ ] = A(sₜ, aₜ)</code>。所以 ④ 的 δ 就是优势的一步估计。</p></div></section><section class="step policy"><div class="num">⑩</div><div class="cont"><h3>Actor-critic</h3><p class="key"><b>两个网络</b>：actor 出动作，critic 学 Vᵩ 给 actor 算优势。GAE 用的 V 就是 critic。</p><div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  ENV["环境"]:::human --> TR[("轨迹 s, a, r")]:::data
+  TR --> CR["critic Vᵩ"]:::frozen
+  CR --> DL["算 δₜ，再算 Âₜ"]:::loss
+  DL --> AC["actor π_θ<br/>按 Âₜ 更新"]:::model
+  TR --> FIT["回归回报目标"]:::loss
+  FIT --> CR
+  AC --> ENV
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div></div></section><section class="step gae"><div class="num">GAE</div><div class="cont"><h3>汇合</h3><p class="key"><b>把 ⑥ 的 λ 加权，用在 ⑨ 的优势上</b>：每个 δ 乘 (γλ)ˡ 再相加。</p><div class="tele"><div>Â⁽¹⁾ = δₜ = −V(sₜ) + rₜ + γV(sₜ₊₁)</div>
+<div>Â⁽²⁾ = δₜ + γδₜ₊₁ = −V(sₜ) + rₜ + <s>γV(sₜ₊₁)</s> + γrₜ₊₁ − <s>γV(sₜ₊₁)</s> + γ²V(sₜ₊₂)</div>
+<div class="tele-ok">= 2-step 回报 − V(sₜ)　中间的 V 两两抵消</div>
+<div>Â⁽ᵏ⁾ = Σ（l=0…k−1）γˡ δₜ₊ₗ　= k-step 回报 − V(sₜ)</div>
+<div class="tele-ok">对所有 k 按 (1−λ)λᵏ⁻¹ 加权 → Âₜ = Σₗ (γλ)ˡ δₜ₊ₗ</div></div><div class="inter"><label for="lam">λ = <output id="lamv">0.95</output>（γ = 0.99）</label>
+<input id="lam" type="range" min="0" max="1" step="0.01" value="0.95">
+<div id="gaebars" class="svgbox"></div><p class="note" id="gaenote"></p></div></div></section><section class="step gae"><div class="num">附</div><div class="cont"><h3>只有终局一个分：每步的 r 怎么算</h3><p class="key"><b>中间每步 r = 0，最后一步 r = 终局分</b>（赢 +1、输 −1，或一个打分）。分给每一步的工作交给 V 和 GAE。</p><div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  S0(["s_0"]):::data -->|"r = 0"| S1(["s_1"]):::data
+  S1 -->|"r = 0"| S2(["s_2"]):::data
+  S2 -->|"r = 0"| S3(["s_3"]):::data
+  S3 -->|"r = 终局分 R"| E["结束"]:::loss
+  E --> G["γ=1 时每一步的回报都是 R<br/>分不出哪一步好"]:::frozen
+  G --> F["δₜ = 这一步让 V 涨了多少<br/>把功劳分给改变局面的那一步"]:::model
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div><p class="note">例子：γ=1，赢了 R=1。V 是 critic 估的胜率，第 1 步之后从 0.5 跳到 0.8。</p><div class="tbl"><table class="mini"><thead><tr><th>步 t</th><th>rₜ</th><th>V(sₜ)</th><th>δₜ</th><th>λ=0</th><th>λ=0.95</th><th>λ=1（MC）</th></tr></thead><tbody>
+<tr><td>0</td><td>0</td><td>0.5</td><td>0</td><td>0</td><td>0.46</td><td>0.5</td></tr>
+<tr><td>1 关键一手</td><td>0</td><td>0.5</td><td><b>+0.3</b></td><td><b>0.3</b></td><td><b>0.48</b></td><td>0.5</td></tr>
+<tr><td>2</td><td>0</td><td>0.8</td><td>0</td><td>0</td><td>0.19</td><td>0.2</td></tr>
+<tr><td>3 终局</td><td>R = 1</td><td>0.8</td><td>+0.2</td><td>0.2</td><td>0.2</td><td>0.2</td></tr>
+</tbody></table></div><p class="note">只用 MC（λ=1）：每一步的优势都是 R−V，赢局里每一步都被推高，靠大量对局平均才分得出好坏。TD（λ=0）：功劳落在让胜率跳起来的第 1 步。λ=0.95 介于两者之间。RLHF 也是这种情形，另外每个 token 加一笔 KL 罚（B1 卡 §11.11）。</p></div></section><section class="step gae"><div class="num">附 2</div><div class="cont"><h3>长序列：功劳能传多远</h3><p class="key"><b>PPO 本身不保证视野</b>。γ=1 让目标不打折；真正限制距离的是 λ，远处靠价值模型 V。</p><div class="tbl"><table class="mini"><thead><tr><th></th><th>看得见多少前文</th><th>功劳能往前传多远</th></tr></thead><tbody>
+<tr><td>由谁决定</td><td>Transformer 的上下文窗口</td><td>γ、λ 和价值模型 V</td></tr>
+<tr><td>长序列时</td><td>窗口够长就全看得见</td><td>末尾分逐 token 打折，要靠 V 补</td></tr>
+<tr><td>PPO 的 clip 管不管</td><td>不管</td><td>不管：clip 只限制每次更新走多远</td></tr></tbody></table></div><div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  R["末尾 token：r_T = 奖励模型分"]:::loss
+  P1["路一：直接往前传<br/>每过一个 token 乘 γλ"]:::data
+  P2["路二：经价值模型 V<br/>V(sₜ) 直接预测最终分"]:::model
+  F1["γ=1、λ=0.95<br/>100 个 token 后只剩 0.6%"]:::frozen
+  F2["δₜ = V(sₜ₊₁) − V(sₜ)<br/>前段 token 靠 V 的变化拿信号"]:::model
+  RISK["V 在长序列上估不准<br/>前段优势有偏"]:::loss
+  FIX["补救：critic 用 λ=1、预训练 V<br/>或去掉 critic"]:::human
+  R --> P1 --> F1
+  R --> P2 --> F2 --> RISK --> FIX
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div><div class="tbl"><table class="mini"><thead><tr><th>离末尾的 token 数 l</th><th>10</th><th>14</th><th>50</th><th>100</th><th>500</th></tr></thead><tbody>
+<tr><td>末尾分直接传到的份额 0.95ˡ（γ=1，λ=0.95）</td><td>0.60</td><td>0.49</td><td>0.077</td><td>0.006</td><td>7×10⁻¹²</td></tr></tbody></table></div><div class="tbl"><table class="mini"><thead><tr><th>做法</th><th>末尾信号怎么到前面</th><th>代价</th><th>出处</th></tr></thead><tbody>
+<tr><td>γ=1，λ=0.95</td><td>直传约十几个 token，再往前靠 V 的变化</td><td>V 不准，前段优势就有偏</td><td>PPO 默认 λ；RLHF 常取 γ=1</td></tr>
+<tr><td>λ=1</td><td>不打折：每个 token 的优势都是 R − V(sₜ)</td><td>方差大</td><td>MC 一端</td></tr>
+<tr><td>解耦 GAE + 预训练 V</td><td>critic 用 λ=1 学目标，actor 仍用 0.95</td><td>多一个超参</td><td>VC-PPO 2025，非 OpenAI</td></tr>
+<tr><td>去掉 critic</td><td>整条回答一个优势，所有 token 共用</td><td>没有逐 token 的功劳区分</td><td>GRPO 2024，非 OpenAI</td></tr>
+<tr><td>OpenAI o1 及之后</td><td colspan="3">RL 算法与设定未公开（Unknown）</td></tr></tbody></table></div></div></section><section class="step gae"><div class="num">附 2</div><div class="cont"><h3>长序列：功劳能传多远</h3><p class="key"><b>PPO 本身不保证视野</b>。γ=1 让目标不打折；真正限制距离的是 λ，远处靠价值模型 V。</p><div class="tbl"><table class="mini"><thead><tr><th></th><th>看得见多少前文</th><th>功劳能往前传多远</th></tr></thead><tbody>
+<tr><td>由谁决定</td><td>Transformer 的上下文窗口</td><td>γ、λ 和价值模型 V</td></tr>
+<tr><td>长序列时</td><td>窗口够长就全看得见</td><td>末尾分逐 token 打折，要靠 V 补</td></tr>
+<tr><td>PPO 的 clip 管不管</td><td>不管</td><td>不管：clip 只限制每次更新走多远</td></tr></tbody></table></div><div class="fig"><pre class="mermaid">
+%%{init: {"flowchart": {"nodeSpacing": 24, "rankSpacing": 22, "padding": 10}, "themeVariables": {"fontSize": "13px"}}}%%
+flowchart TB
+  R["末尾 token：r_T = 奖励模型分"]:::loss
+  P1["路一：直接往前传<br/>每过一个 token 乘 γλ"]:::data
+  P2["路二：经价值模型 V<br/>V(sₜ) 直接预测最终分"]:::model
+  F1["γ=1、λ=0.95<br/>100 个 token 后只剩 0.6%"]:::frozen
+  F2["δₜ = V(sₜ₊₁) − V(sₜ)<br/>前段 token 靠 V 的变化拿信号"]:::model
+  RISK["V 在长序列上估不准<br/>前段优势有偏"]:::loss
+  FIX["补救：critic 用 λ=1、预训练 V<br/>或去掉 critic"]:::human
+  R --> P1 --> F1
+  R --> P2 --> F2 --> RISK --> FIX
+  classDef data  fill:#EEF3FA,stroke:#3B6BB3,color:#111
+  classDef model fill:#FFF4E0,stroke:#D98E04,color:#111
+  classDef frozen fill:#F2F2F2,stroke:#888,color:#333,stroke-dasharray:4 3
+  classDef loss  fill:#FDECEC,stroke:#C0392B,color:#111
+  classDef human fill:#EAF7EE,stroke:#2E8B57,color:#111
+</pre></div><div class="tbl"><table class="mini"><thead><tr><th>离末尾的 token 数 l</th><th>10</th><th>14</th><th>50</th><th>100</th><th>500</th></tr></thead><tbody>
+<tr><td>末尾分直接传到的份额 0.95ˡ（γ=1，λ=0.95）</td><td>0.60</td><td>0.49</td><td>0.077</td><td>0.006</td><td>7×10⁻¹²</td></tr></tbody></table></div><div class="tbl"><table class="mini"><thead><tr><th>做法</th><th>末尾信号怎么到前面</th><th>代价</th><th>出处</th></tr></thead><tbody>
+<tr><td>γ=1，λ=0.95</td><td>直传约十几个 token，再往前靠 V 的变化</td><td>V 不准，前段优势就有偏</td><td>PPO 默认 λ；RLHF 常取 γ=1</td></tr>
+<tr><td>λ=1</td><td>不打折：每个 token 的优势都是 R − V(sₜ)</td><td>方差大</td><td>MC 一端</td></tr>
+<tr><td>解耦 GAE + 预训练 V</td><td>critic 用 λ=1 学目标，actor 仍用 0.95</td><td>多一个超参</td><td>VC-PPO 2025，非 OpenAI</td></tr>
+<tr><td>去掉 critic</td><td>整条回答一个优势，所有 token 共用</td><td>没有逐 token 的功劳区分</td><td>GRPO 2024，非 OpenAI</td></tr>
+<tr><td>OpenAI o1 及之后</td><td colspan="3">RL 算法与设定未公开（Unknown）</td></tr></tbody></table></div></div></section>
+</div>
+</section>
+<section>
+<h2>表 1　每个前置是什么、和 GAE 什么关系</h2>
+<div class="tbl"><table class="big">
+<thead><tr><th>编号</th><th>前置</th><th>一句话</th><th>和 GAE 的关系</th><th>出处</th></tr></thead>
+<tbody>
+<tr><td>⓪</td><td>期望、方差、无偏估计、几何级数</td><td>估计量好坏的两把尺子</td><td>GAE 的全部论证就是偏差与方差的权衡；Σ(γλ)ˡ 是几何级数</td><td>数学基础</td></tr>
+<tr><td>①</td><td>MDP、回报 Gₜ = Σ γᵏ rₜ₊ₖ</td><td>定义要最大化什么</td><td>γ 来自这里；GAE 论文把 γ 也看成一种以偏差换方差的手段</td><td>教材第 3 章</td></tr>
+<tr><td>②</td><td>V(s)、Q(s,a)、Bellman 方程</td><td>从某状态或某动作出发的期望回报</td><td>δₜ 就是 Bellman 方程的残差</td><td>教材第 3～4 章</td></tr>
+<tr><td>③</td><td>蒙特卡洛回报</td><td>用整条轨迹的实际回报估价值</td><td>λ=1 的一端：无偏、方差大</td><td>教材第 5 章</td></tr>
+<tr><td>④</td><td>TD(0) 与 δₜ = rₜ + γV(sₜ₊₁) − V(sₜ)</td><td>只看一步真奖励，剩下交给 V</td><td>λ=0 的一端：方差小，V 不准就有偏；GAE 的砖块</td><td>Sutton 1988</td></tr>
+<tr><td>⑤</td><td>n-step 回报</td><td>前 n 步真奖励，第 n 步用 V 收尾</td><td>GAE 论文的 k 步优势 Â⁽ᵏ⁾ = Σ（l=0…k−1）γˡ δₜ₊ₗ</td><td>教材第 7 章</td></tr>
+<tr><td>⑥</td><td>TD(λ)、λ-return</td><td>对所有 n-step 回报按 (1−λ)λⁿ⁻¹ 加权平均</td><td>GAE 对所有 Â⁽ᵏ⁾ 做同样的加权，化简得 Σ(γλ)ˡ δₜ₊ₗ</td><td>Sutton 1988</td></tr>
+<tr><td>⑦</td><td>策略梯度定理、REINFORCE</td><td>∇J = E[∇log π(a|s) · Ψₜ]</td><td>GAE 要替换的就是 Ψₜ；GAE 论文 §2 列了六种取法</td><td>Williams 1992；Sutton 等 2000</td></tr>
+<tr><td>⑧</td><td>基线 b(s)</td><td>减去只依赖状态的量：期望不变、方差变小</td><td>常用基线取 V(s)，见 B1 卡 §11.3</td><td>Williams 1992</td></tr>
+<tr><td>⑨</td><td>优势 A = Q − V</td><td>这个动作比平均好多少</td><td>GAE 估的就是它；V 等于真值时 E[δₜ | sₜ, aₜ] = A</td><td>GAE 论文 §2～3</td></tr>
+<tr><td>⑩</td><td>Actor-critic</td><td>策略网络 + 价值网络 Vᵩ</td><td>GAE 需要学出来的 Vᵩ；论文用信赖域拟合 Vᵩ</td><td>教材第 13 章</td></tr>
+</tbody></table></div>
+<p class="note">教材指 Sutton &amp; Barto《Reinforcement Learning: An Introduction》，章号凭记忆。GAE 进入 OpenAI 的路径是 PPO 论文 §5 的截断 GAE（γ=0.99，λ=0.95），再随 PPO 进入 RLHF。</p>
+</section>
+</main>
+<script>
+(function(){
+  var el=document.getElementById('lam'), out=document.getElementById('lamv'), box=document.getElementById('gaebars'), note=document.getElementById('gaenote');
+  function draw(){
+    var lam=parseFloat(el.value), g=0.99, x=g*lam, n=16, bw=26, gap=6, h=110, top=30, W=20+n*(bw+gap), H=top+h+30;
+    var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" role="img" aria-label="GAE 权重"><text x="10" y="13" class="t-cap">δₜ₊ₗ 的权重 (γλ)ˡ，l = 0…15</text>';
+    s+='<line x1="10" x2="'+(W-10)+'" y1="'+(top+h)+'" y2="'+(top+h)+'" class="axis"/>';
+    for(var l=0;l<n;l++){var v=Math.pow(x,l), hh=v*h, xx=10+l*(bw+gap)+gap/2;
+      s+='<rect x="'+xx+'" y="'+(top+h-hh)+'" width="'+bw+'" height="'+Math.max(hh,0.5)+'" rx="2" class="b-r"/>';
+      s+='<text x="'+(xx+bw/2)+'" y="'+(top+h+14)+'" text-anchor="middle" class="t-lab">'+l+'</text>';}
+    box.innerHTML=s+'</svg>';
+    out.textContent=lam.toFixed(2);
+    var half = x>0 && x<1 ? (Math.log(0.5)/Math.log(x)).toFixed(1)+' 步' : (x>=1?'不衰减':'0 步');
+    var msg = lam===0 ? '只剩 δₜ：就是 TD(0)，方差最小、最依赖 V。' : (lam>=0.995 ? '几乎不衰减：接近蒙特卡洛，无偏但方差大。' : 'PPO 默认 0.95：介于两端。');
+    note.textContent='γλ = '+x.toFixed(3)+'，权重半衰期约 '+half+'。'+msg;
+  }
+  el.addEventListener('input',draw); draw();
+})();
+</script>
+<!--claude-mermaid-runtime-begin:3477-->
+<style>.mermaid-diagram{margin-block:4px}.mermaid-diagram svg{display:block;margin:0 auto;max-width:100%;height:auto}</style>
+<script src="./_runtime/mermaid-11.16.1.min.js"></script>
+<script>(function(){
+var CFG={"palettes":{"light":{"surface":"#f4efe4","text":"#42392e","line":"#8a7f6d","border":"#7a6c52","bg":"#fffdf8"},"dark":{"surface":"#262b34","text":"#f2f3f5","line":"#a8adb8","border":"#9aa4b8","bg":"#1f232b"}}};
+if(typeof mermaid==='undefined')return;
+var pres=Array.prototype.slice.call(document.querySelectorAll('pre.mermaid')).filter(function(p){if(p.hasAttribute('data-claude-mermaid-claimed'))return false;p.setAttribute('data-claude-mermaid-claimed','1');return true;});
+if(!pres.length)return;
+var mq=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+var root=document.documentElement;
+var items=pres.map(function(pre){
+var mount=document.createElement('div');mount.className='mermaid-diagram';
+return {pre:pre,mount:mount,src:pre.textContent||''};
+});
+var seq=0;
+var renderGen=0;
+var lastKey='';
+function pageBg(fallback){
+var els=[document.body,document.documentElement];
+for(var i=0;i<els.length;i++){
+var c=els[i]&&getComputedStyle(els[i]).backgroundColor;
+if(c&&c!=='transparent'&&c!=='rgba(0, 0, 0, 0)')return c;
+}
+return fallback;
+}
+function render(){
+var theme=root.getAttribute('data-theme');
+var dark=theme==='dark'||(!!(mq&&mq.matches)&&theme!=='light');
+var pal=dark?CFG.palettes.dark:CFG.palettes.light;
+var bg=pageBg(pal.bg);
+var key=(dark?'d':'l')+'|'+bg;
+if(key===lastKey)return;
+lastKey=key;
+var gen=++renderGen;
+var font=getComputedStyle(document.body).fontFamily||'sans-serif';
+var nat={useMaxWidth:false};
+mermaid.initialize({
+startOnLoad:false,securityLevel:'strict',theme:'base',
+flowchart:nat,sequence:nat,er:nat,state:nat,class:nat,pie:nat,
+gantt:nat,journey:nat,timeline:nat,gitGraph:nat,mindmap:nat,xyChart:nat,
+quadrantChart:nat,sankey:nat,c4:nat,requirement:nat,block:nat,
+packet:nat,kanban:nat,architecture:nat,radar:nat,
+themeVariables:{background:bg,mainBkg:pal.surface,primaryColor:pal.surface,
+primaryTextColor:pal.text,lineColor:pal.line,primaryBorderColor:pal.border,
+nodeBorder:pal.border,clusterBorder:pal.border,edgeLabelBackground:bg,
+clusterBkg:'rgba(127,127,127,0.07)',titleColor:pal.text,
+darkMode:dark,rowOdd:bg,rowEven:'rgba(127,127,127,0.07)',
+attributeBackgroundColorOdd:bg,attributeBackgroundColorEven:'rgba(127,127,127,0.07)',
+fontSize:'16px',fontFamily:font},
+themeCSS:'.node rect, .node circle, .node polygon, .node path, .cluster rect { stroke-width: 2px; }'
+});
+items.forEach(function(it){
+var id='claude-mermaid-'+seq++;
+mermaid.render(id,it.src).then(function(r){
+if(gen!==renderGen)return;
+var prev=it.pre.previousElementSibling;
+if(prev&&prev.className==='mermaid-diagram'&&prev!==it.mount)return;
+it.mount.innerHTML=r.svg;
+if(!it.mount.parentNode)it.pre.parentNode.insertBefore(it.mount,it.pre);
+it.pre.style.display='none';
+},function(){
+var scratch=document.getElementById(id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+scratch=document.getElementById('d'+id);
+if(scratch)scratch.parentNode.removeChild(scratch);
+if(gen!==renderGen)return;
+if(it.mount.parentNode)it.mount.parentNode.removeChild(it.mount);
+it.pre.style.display='';
+});
+});
+}
+render();
+if(mq&&mq.addEventListener)mq.addEventListener('change',render);
+if(typeof MutationObserver!=='undefined')new MutationObserver(render).observe(root,{attributes:true,attributeFilter:['data-theme']});
+})();</script>
+<!--claude-mermaid-runtime-end-->
+</body></html>

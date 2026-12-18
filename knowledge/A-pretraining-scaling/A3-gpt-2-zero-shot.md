@@ -231,7 +231,7 @@ flowchart TB
 
 ### 11.6 BPE 属于什么算法（2026-09-23 追问）
 
-一种基于频率的贪心、自底向上合并的统计算法，没有神经网络，不用梯度，结果是确定的。出身是数据压缩（非 OpenAI）：Gage 1994 把最常见的字节对替换成一个没用过的字节，反复做到压不动为止；Sennrich 等 2016 把它搬到机器翻译，用来切子词，解决未登录词问题。训练时每轮统计所有相邻对，合并频率最高的那一对，并把这条合并规则按顺序记进 merges 表，做到目标词表大小为止。编码时不再数频率，而是在当前序列里找 merges 表中排名最靠前的相邻对，先合并它，直到没有可合并的对。分词器在模型训练前单独训练好并冻结，与模型参数无关。同类对照（非 OpenAI）：WordPiece（BERT）同样自底向上合并，但按"合并后似然提升"选对，而不是只看频率；Unigram LM（SentencePiece 可选）反过来，从大词表出发逐步删掉对似然贡献最小的 token。图解页：https://claude.ai/artifact/2ouTn5rzu1mgUTJdXA7tz6
+一种基于频率的贪心、自底向上合并的统计算法，没有神经网络，不用梯度，结果是确定的。出身是数据压缩（非 OpenAI）：Gage 1994 把最常见的字节对替换成一个没用过的字节，反复做到压不动为止；Sennrich 等 2016 把它搬到机器翻译，用来切子词，解决未登录词问题。训练时每轮统计所有相邻对，合并频率最高的那一对，并把这条合并规则按顺序记进 merges 表，做到目标词表大小为止。编码时不再数频率，而是在当前序列里找 merges 表中排名最靠前的相邻对，先合并它，直到没有可合并的对。分词器在模型训练前单独训练好并冻结，与模型参数无关。同类对照（非 OpenAI）：WordPiece（BERT）同样自底向上合并，但按"合并后似然提升"选对，而不是只看频率；Unigram LM（SentencePiece 可选）反过来，从大词表出发逐步删掉对似然贡献最小的 token。图解页：[在线](https://claude.ai/artifact/2ouTn5rzu1mgUTJdXA7tz6) · [本地](../../artifacts/files/V-08.html)
 
 ### 11.7 BPE 是不是教材里的 Huffman 编码（2026-09-23 追问）
 
@@ -283,7 +283,7 @@ Huffman 里 $N$ 不变，只压每个元素的比特数；BPE 里每个元素的
 | GPT-2 | 2019 | zero-shot task transfer | 0，只写任务描述 | 不改 |
 | GPT-3 | 2020 | few-shot in-context learning | 上下文里放 k 个示例 | 不改 |
 
-GPT-1 论文第 5 节只把 zero-shot behaviors 当分析材料；GPT-2 把它抬成论文标题级的主张；GPT-3 定义 zero / one / few-shot 三档并起名 in-context learning。两个词本身都不是 OpenAI 发明（见 11.1），OpenAI 做的是换含义：类别→任务，少量样本→写进上下文、不更新参数。ELI5 图板：https://claude.ai/artifact/57G8vt5QYDAqwCTxvkRB6B 。相关：[[A5-gpt-3-in-context-learning]]、[[A2-sentiment-neuron-gpt-1]]。
+GPT-1 论文第 5 节只把 zero-shot behaviors 当分析材料；GPT-2 把它抬成论文标题级的主张；GPT-3 定义 zero / one / few-shot 三档并起名 in-context learning。两个词本身都不是 OpenAI 发明（见 11.1），OpenAI 做的是换含义：类别→任务，少量样本→写进上下文、不更新参数。ELI5 图板：[在线](https://claude.ai/artifact/57G8vt5QYDAqwCTxvkRB6B) · [本地](../../artifacts/files/V-09.html) 。相关：[[A5-gpt-3-in-context-learning]]、[[A2-sentiment-neuron-gpt-1]]。
 
 ### 11.11 few-shot 的例子为什么"下一次问别的就不留痕迹"（2026-09-28 追问）
 
@@ -322,9 +322,9 @@ E3（A5 时）用 E1 的模型或 GPT-2 small 做 zero/few-shot 探针；A3 本�
 
 本卡相关的 Artifact 页面，全表见 [[artifacts]]（私有链接，需登录 claude.ai）。
 
-- [A3 GPT-2 图板](https://claude.ai/artifact/GzWJbEhPea5v3HpWm5oLSS)（本节图板，2026-09-19）：fine-tune vs prompt、任务写进文本、四尺寸 scaling。对应 全卡。
-- [字节级 BPE 分词器](https://claude.ai/artifact/2ouTn5rzu1mgUTJdXA7tz6)（ELI5 图解，2026-09-23）：BPE 合并过程与 Huffman 对照。对应 §11.5～11.9。
-- [Zero-shot 与 Few-shot](https://claude.ai/artifact/57G8vt5QYDAqwCTxvkRB6B)（ELI5 图解，2026-09-28）：GPT-1 培训班 / GPT-2 zero-shot / GPT-3 few-shot 三种教法。对应 §11.10～11.11（A5 §11.1 对照）。
+- [A3 GPT-2 图板](https://claude.ai/artifact/GzWJbEhPea5v3HpWm5oLSS) · [本地](../../artifacts/files/V-07.html)（本节图板，2026-09-19）：fine-tune vs prompt、任务写进文本、四尺寸 scaling。对应 全卡。
+- [字节级 BPE 分词器](https://claude.ai/artifact/2ouTn5rzu1mgUTJdXA7tz6) · [本地](../../artifacts/files/V-08.html)（ELI5 图解，2026-09-23）：BPE 合并过程与 Huffman 对照。对应 §11.5～11.9。
+- [Zero-shot 与 Few-shot](https://claude.ai/artifact/57G8vt5QYDAqwCTxvkRB6B) · [本地](../../artifacts/files/V-09.html)（ELI5 图解，2026-09-28）：GPT-1 培训班 / GPT-2 zero-shot / GPT-3 few-shot 三种教法。对应 §11.10～11.11（A5 §11.1 对照）。
 
 ## 掌握证据
 
