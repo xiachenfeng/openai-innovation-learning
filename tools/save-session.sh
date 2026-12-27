@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # session 结束（或评完分、写完卡）时提交学习记录。规则见 AGENTS.md「Session End」。
 #   bash tools/save-session.sh "B1: 检查题评分" state/mastery.md sessions/2026-12-27-xxx.md ...
-# 只提交列出的文件（删除的文件也可以列），别的改动原样留在工作区。只提交到本地，不推送（仓库是公开的）。
+# 只提交列出的文件（删除的文件也可以列），别的改动原样留在工作区。提交后直接推送到 origin/main（仓库是公开的）。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,11 +30,33 @@ for f in "$@"; do
 done
 if git diff --cached --quiet -- "$@"; then
   echo "列出的文件没有改动，不提交"
-  exit 0
+else
+  # 仓库是公开的：新增内容里有疑似 API key / 私钥就停下
+  if git diff --cached -- "$@" | grep -qE '^\+.*(sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|hf_[A-Za-z0-9]{30,}|AKIA[A-Z0-9]{16}|BEGIN [A-Z ]*PRIVATE KEY)'; then
+    git reset -q -- "$@"
+    echo "改动里有疑似密钥，未提交" >&2
+    exit 1
+  fi
+  git commit -q -m "$msg" -- "$@"
+  echo "已提交：$(git log --oneline -1)"
 fi
-git commit -q -m "$msg" -- "$@"
 
-echo "已提交：$(git log --oneline -1)"
-echo "未推送的提交数：$(git rev-list --count origin/main..HEAD)"
+# 推送；云主机先推过新提交时，先 rebase 再推一次
+if [ "$(git branch --show-current)" != "main" ]; then
+  echo "当前不在 main 分支，未推送" >&2
+  exit 1
+fi
+if git push -q origin main 2>/dev/null || { git pull -q --rebase --autostash origin main && git push -q origin main; }; then
+  echo "已推送：$(git log --oneline -1)"
+else
+  # 有冲突就撤回 rebase，工作区恢复原样，提交留在本地
+  if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; then
+    git rebase --abort
+    echo "推送失败：和远端有冲突，已撤回合并，提交还在本地。需要手动解决：git pull --rebase --autostash origin main" >&2
+  else
+    echo "推送失败（多半是网络），提交还在本地。稍后运行：git push origin main" >&2
+  fi
+  exit 1
+fi
 rest="$(git status --short)"
 if [ -n "$rest" ]; then echo "未提交的其他改动（确认不是本次 session 的）："; echo "$rest"; fi

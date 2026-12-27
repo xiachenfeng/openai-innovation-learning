@@ -79,7 +79,7 @@
 
 ## Session Start
 
-1. 获取日期；先 `git pull --ff-only origin main`，把学习者从云主机推上来的代码与结果 CSV 拉下来，若因本地有未推送的提交而无法快进，改用 `git pull --rebase --autostash origin main`；仍失败或有冲突要立刻报告；
+1. 获取日期；先 `git pull --ff-only origin main`，把学习者从云主机推上来的代码与结果 CSV 拉下来，若因本地有推送失败留下的提交而无法快进，改用 `git pull --rebase --autostash origin main`；仍失败或有冲突要立刻报告；
 2. 读取 curriculum、timeline、state、source status、inbox 和最近 sessions；
 3. 检查本周周报，并从 `state/review-queue.md` 说明本周复测块做了没有、排了哪几题；
 4. 读 `state/todo.md`，把所有未完成的待办练习原样列出（编号、要做什么、在哪），放在报告最前面；当天第一次 session 必列，同一天后续 session 只列新增或仍未完成的；
@@ -255,7 +255,7 @@
 - 每个实验记录中写明算力与 API 花费；
 - 不得将 toy experiment 描述为完整复现闭源模型；
 - E8 只在无害文本分类环境进行。
-- **实验代码自动提交并推送。** 学习者的 GPU 环境是申请的云主机，靠 `git pull` 取代码。凡是新生成或修改的、需要学习者编辑后运行的代码文件（`experiments/**` 下的 `.py`、`.sh`、`.ipynb`、requirements 等，连同对应的实验记录 `E*.md`），生成并本地验证后立即 `git add` 这些文件、单独 commit（消息格式 `E<编号>: <做了什么>`）并 `git push origin main`，不等 session 结束、不等用户确认。只提交这些文件，学习记录按 Session End 第 7 步另行提交。仓库是公开的，push 会带上所有未推送的本地提交：推送前先看 `git log origin/main..HEAD --oneline`，里面有学习记录的提交时先问学习者。push 失败要在回复里明说，并给出用户手动推送的命令。
+- **实验代码自动提交并推送。** 学习者的 GPU 环境是申请的云主机，靠 `git pull` 取代码。凡是新生成或修改的、需要学习者编辑后运行的代码文件（`experiments/**` 下的 `.py`、`.sh`、`.ipynb`、requirements 等，连同对应的实验记录 `E*.md`），生成并本地验证后立即 `git add` 这些文件、单独 commit（消息格式 `E<编号>: <做了什么>`）并 `git push origin main`，不等 session 结束、不等用户确认。只提交这些文件，学习记录按 Session End 第 7 步另行提交。push 失败要在回复里明说，并给出用户手动推送的命令。
 - **代码只在云主机上编辑。** 学习者在云主机上改代码、跑实验，用 `bash experiments/sync.sh "E<编号>: ..."` 提交推送（含 `outputs/*.csv` 结果，不含 checkpoint）。教练改 `experiments/` 下任何文件前必须先 pull，避免覆盖云端改动；教练不改学习者已填空的行。
 - **填空提示只写思路。** 提示可以说该看哪个量、哪个 shape、哪条公式（指向知识卡的 §），不能给出可以直接抄进去的表达式或函数调用；推送前检查空处没有留参考答案。学习者卡住并开口问了，再逐步给更具体的提示。
 - **跑完要解读。** 结果推送后，教练出一道结果解读题，按普通检查题评分；mastery 升 3 看这道题，不看填空。
@@ -307,7 +307,7 @@
 4. 若本次 session 收到了用户的因果表（第一档）或填空结果（第二档），转成 mermaid 写入对应 MOC 的"我的版本"，并记录评分；
 5. 展示文件变化；
 6. 运行 `python3 tools/sync_state.py`，同步成绩；
-7. 自动提交，不等用户确认：`bash tools/save-session.sh "<节点或主题>: <做了什么>" <本次改过的文件…>`。只列本次 session 改过的文件，不用 `git add -A`，别的 session 未完成的改动留在原处。**只提交到本地，不推送**（仓库是公开的），学习者说推送才推。回复里写明提交号和未推送的提交数。
+7. 自动提交并推送，不等用户确认：`bash tools/save-session.sh "<节点或主题>: <做了什么>" <本次改过的文件…>`。只列本次 session 改过的文件，不用 `git add -A`，别的 session 未完成的改动留在原处。脚本提交后直接推送到 `origin/main`。仓库是公开的，答题原话、错题和参考要点都会公开，学习者 2026-12-27 已确认；密钥、密码和他人隐私仍不得写进任何提交。回复里写明提交号；推送失败要明说，并给出手动推送的命令。
 
 学习者没说"结束"就离开也会丢记录，所以每次评完分、写完卡时也按第 6、7 步提交一次。
 
