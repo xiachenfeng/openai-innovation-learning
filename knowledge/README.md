@@ -34,7 +34,7 @@ aliases: [InstructGPT, ChatGPT, RLHF 三阶段]
 track: B
 level: 2            # 1 = 主线 MOC，2 = 概念卡
 status: candidate   # candidate | canonical
-mastery: 0
+mastery: 0          # 由 tools/sync_state.py 从 state/mastery.md 写入，不手改
 importance: 5
 created: 2026-09-13
 updated: 2026-09-13

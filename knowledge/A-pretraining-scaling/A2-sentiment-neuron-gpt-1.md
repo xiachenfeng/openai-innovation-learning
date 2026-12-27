@@ -4,7 +4,7 @@ aliases: [GPT-1, Sentiment Neuron, 情感神经元, generative pre-training, pre
 track: A
 level: 2
 status: canonical
-mastery: 3
+mastery: 2
 importance: 5
 created: 2026-09-17
 updated: 2026-10-15

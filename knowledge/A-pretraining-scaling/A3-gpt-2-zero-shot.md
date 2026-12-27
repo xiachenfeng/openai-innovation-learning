@@ -4,7 +4,7 @@ aliases: [GPT-2, zero-shot task transfer, prompt 即任务, WebText, 分阶段�
 track: A
 level: 2
 status: canonical
-mastery: 0
+mastery: 1
 importance: 4
 created: 2026-09-19
 updated: 2026-10-15

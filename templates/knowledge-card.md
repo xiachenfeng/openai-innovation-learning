@@ -4,7 +4,7 @@ aliases: []
 track: A
 level: 2
 status: candidate
-mastery: 0
+mastery: 0          # 由 tools/sync_state.py 写入，不手改
 importance: 0
 created:
 updated:

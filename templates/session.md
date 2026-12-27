@@ -25,9 +25,11 @@
 
 每题第一行"信心：NN%"，原话引用；没写信心不评分。
 
+## 待入卡追问（检查题或复述没交齐时，追问只记一行在这里）
+
 ## Evaluation
 
-参考要点与得分标准（出题时先写，评分只对照这里）：
+出题时参考要点写进 `state/answer-keys/<本文件名>.md`，不写在这里。评分后把要点并入本段并删掉那个文件；分数只写 `state/answer-history.csv`，这里不抄表。
 
 ## New Knowledge
 
@@ -62,5 +64,7 @@
 ## 待办更新（state/todo.md：新布置 T-n / 本次完成 T-n）
 
 ## Files Updated
+
+提交号（`tools/save-session.sh`）：
 
 ## Next Step

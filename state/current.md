@@ -1,6 +1,6 @@
 # Current Learning State
 
-Last updated: 2026-10-16（门槛由 mastery 3 放宽到 2；B1 检查题待答；A 线六项复测过期）
+Last updated: 2026-12-27（流程规则调整；本文件只写阶段、当前任务和决定）
 
 ## Long-term Goal
 
@@ -12,21 +12,20 @@ Last updated: 2026-10-16（门槛由 mastery 3 放宽到 2；B1 检查题待答�
 
 时间分配规则（幂律原则，见 curriculum.md 设计原则 2）：
 - 每周最多一个课程节点，不因为"感觉慢"加速；
-- importance 5 节点未到 mastery 2 不进入下一节，可以为它多花一个 40 分钟块；2 → 3 靠对应实验与到期复测补，不停主线（2026-10-16 由 3 放宽到 2，见 curriculum.md 设计原则 2）；
+- importance 5 节点未到 mastery 2 不进入下一节，两次复测后仍不到就记为已知缺口并放行；2 → 3 靠迁移题或实验结果解读题（见 curriculum.md 设计原则 2）；
+- 每周一个 40 分钟复测块，最多 3 题；
 - importance 4 节点复测一次后无论分数直接走，不追加课时；
 - 周报里记录"本周耗时最多的节点及其 importance"，连续两周不是 5 就要调整。
 
 ## Current Phase
 
-Track B 第 1 周（2026-10-15 起）。用户决定在 A5 复测与 E3 之前先开 Track B；A5（importance 5）停在 mastery 1，其复测块与 E3 作为并行任务保留，不阻塞 B 线。Track A 因果表未交。
+Track B 第 1 周（2026-10-15 起；10-26 之后停了约两个月，2026-12-27 恢复）。用户 10-15 决定在 A5 复测与 E3 之前先开 Track B；A5 的复测、E3 与 Track A 因果表并行补，不阻塞 B 线。
 
 ## Current Focus
 
-B1 PPO 与 Learning from Human Preferences 讲解完成：canonical 卡 + 3 张图入卡，图板 7 张；三道检查题待答（Q1 在线 RM 的必要性、Q2 clip 四情况计算、Q3 2017→2019 合体加了什么）。B1 importance 5，进 B2 的门槛 mastery 2，目标 3 靠 E4 与复测补；检查题评完后进 B2（E4 启动）。
+B1 PPO 与 Learning from Human Preferences：已讲解，复述与检查题未交，交齐之前追问不入卡。
 
-上一节：A5 GPT-3 与 ICL 讲解完成（Track A 最后一节）：卡片 canonical，图板 10 张，八个追问入卡；E3 骨架推送，用 GPT-2 四个开源尺寸而非 E1 模型。10-11 检查题：Q1 2 分、Q2 3 分、Q3 0 分 → mastery 1。A5 importance 5 停在 1，未到进下一节的门槛 2（10-16 放宽后门槛为 2），复测仍欠；用户已决定先开 Track B。之后：Track A 因果表（第一档）、E3 跑完解读、09-30 与 10-01 复测块。
-
-上一节：A4 Scaling Laws 完成：卡片 canonical，十个追问入卡；E2 两轮跑完，用户解读复测 correctness 3 / mechanism 3 → mastery 2。短板：欠训练假象与固定 lr 计划批评的联系（09-23 补答）；连续六次未写自评信心。下一步：E2 结果解读、09-22～23 五项复测（A1 block、A2 解读、A2 机制、A3 读法、A4 预测）。诊断结论：A 线能识别术语（A1、A4 mastery 1），B/C/S 线从零起步，D 线能识别 tool calling（D2 mastery 1）。PyTorch 不能独立写训练循环，E1 骨架由教练提供。
+掌握度见 `state/mastery.md`，错题见 `state/mistakes.md`，复测安排见 `state/review-queue.md`，这里不抄。
 
 ## Source Baseline
 
@@ -49,6 +48,7 @@ B1 PPO 与 Learning from Human Preferences 讲解完成：canonical 卡 + 3 张�
 2026-09-29～10-11：A5 八个追问入卡（§11.1～11.8），图板加到 10 张；来源表加 A-9、R-5。
 2026-10-11：A5 检查题评分 → mastery 1；新建论文台账 knowledge/papers.md（P-1～P-21）并把规则写入 AGENTS.md。
 2026-10-15：B1 讲解（两篇 2017 论文），canonical 卡、图板 7 张、台账 P-25～P-28、来源 B-16～B-19 与 R-9；检查题待答。
+2026-12-27（维护）：流程评审后改规则：答案与题目分开存放、追问入卡设上限、升降级只看 correctness 与 mechanism、每周一个复测块最多 3 题、实验提示只写思路；新增 `tools/sync_state.py` 与 `tools/save-session.sh`。
 
 ## Active Experiment
 
@@ -56,4 +56,4 @@ E3 骨架已推送，待用户填三处空并在 4090 上跑（GPT-2 四尺寸 �
 
 ## Next Recommended Action
 
-1. 一个 40 分钟复测块清掉六项过期项（A5 2×2 表与注意力路径、A3、A2 解读、A4 第 4 问、A1 多头 shape；每题第一行写信心），按「学习者输出优先」第 2 条这一步排在新内容之前；2. 答 B1 三道检查题（每题先写信心），评分后更新 mastery；B1 ≥ 2 即可进 B2；3. 云主机跑 E3 并 sync；4. Track A 因果表（第一档）；5. 补第 2～4 周周报；6. 手动删除根目录空文件 gpt-3-in-context-learning.md；7. B1 过关后新 session 进 B2（Learning to Summarize，E4 启动）。
+顺序：复测块 1 → B1 复述与检查题 → 进 B2（E4 启动）。E3 与 Track A 因果表随时可补。具体条目见 `state/todo.md`。
