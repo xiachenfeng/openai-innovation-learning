@@ -64,7 +64,7 @@ def build_prompt(demos, query_sentence: str) -> str:
     demo_block = "\n\n".join(sst2_line(s, y) for s, y in demos)
     query_block = sst2_line(query_sentence, None)
     # TODO(you) (1): 把示例块和查询块拼成最终 prompt。K = 0 时 demo_block 是空串，不要多出前导空行。
-    #   提示：demo_block 非空时 demo_block + "\n\n" + query_block，否则只有 query_block。
+    #   提示：示例与示例之间怎么分隔，示例与查询之间就怎么分隔；写完把 K = 0 和 K = 1 的 prompt 各打印一次看看。
     return query_block  # ← 替换这一行（现在只返回查询，示例被丢掉了）
 
 
@@ -117,8 +117,8 @@ def run_sst2(tok, model, device, train, val, k: int, seed: int, n_eval: int):
             enc = tok(prompt, return_tensors="pt").to(device)
             n_tok += enc["input_ids"].shape[1]
             logits = model(**enc).logits                       # [1, T, V]
-            # TODO(you) (2): 打分式读法。取最后一个位置的 logits，比较 pos_id 与 neg_id 两项，大者为预测（1 = positive）。
-            #   提示：last = logits[0, -1]；pred = int(last[pos_id] > last[neg_id])
+            # TODO(you) (2): 打分式读法，由 logits 得到 pred（int，1 = positive，0 = negative）。
+            #   提示：先想 T 这一维该看哪个位置（causal mask 下谁读完了整条 prompt），再想 V 这一维要比较哪两项。见知识卡 A3 §2.3。
             pred = 1  # ← 替换这一行（现在永远预测 positive，acc 会等于 positive 的比例）
             correct += int(pred == y)
             pred_pos += pred
@@ -166,7 +166,7 @@ def summarize(csv_path: str):
                 accs = [float(r["acc"]) for r in sub if r["model"] == m and int(r["k"]) == k]
                 mean = float(np.mean(accs))
                 # TODO(you) (3): 跨 seed 的样本标准差（ddof=1）；只有一个样本时记 0。
-                #   提示：np.std(accs, ddof=1) if len(accs) > 1 else 0.0
+                #   提示：样本标准差的分母是 n − 1，查一下 np.std 默认除以什么；K = 0 只跑一次，n − 1 = 0 时会怎样？
                 std = 0.0  # ← 替换这一行（现在标准差恒为 0，看不出噪声）
                 means[k] = mean
                 cells.append(f"{mean:.3f}±{std:.3f}".rjust(16))
