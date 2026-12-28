@@ -291,7 +291,7 @@ few-shot 示例只是当前 prompt 里的输入 token，模型在这一次前向
 
 ## 最小示例或实验
 
-E3（A5 时）用 E1 的模型或 GPT-2 small 做 zero/few-shot 探针；A3 本节无实验。可用 E1 模型试打分式分类：比较末位 logits 里两个候选 token 的值。
+E3（A5 时）用 GPT-2 四个开源尺寸做 zero/few-shot 探针；A3 本节无实验。可用 E1 模型试打分式分类：比较末位 logits 里两个候选 token 的值。
 
 ## 常见误解
 

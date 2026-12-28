@@ -7,7 +7,7 @@ Last verified: 2026-09-13
 - **知识确认**：URL 来自模型记忆且属于 2025 年中之前的经典页面，本次未逐条打开；
 - **待核验**：本次新增、来自记忆、需在首次使用时打开确认。
 
-openai.com 对 curl、WebFetch 和内置浏览器返回 403，逐页打开需由用户在自己浏览器中完成。
+2026-12-28 实测 curl 可以取到 openai.com 的页面正文，下表 OpenAI 网址都返回 200（只确认能打开，内容未逐页阅读，「核验」列不变）。此前返回 403；若又被拒绝，由用户在自己浏览器中打开。
 
 ## Track A：Pretraining & Scaling
 
@@ -78,7 +78,7 @@ openai.com 对 curl、WebFetch 和内置浏览器返回 403，逐页打开需由
 | D-8 | Unlocking the Codex harness（App Server） | https://openai.com/index/unlocking-the-codex-harness/ | 搜索命中 |
 | D-9 | Harness engineering | https://openai.com/index/harness-engineering/ | 搜索命中 |
 | D-10 | Symphony | https://openai.com/index/open-source-codex-orchestration-symphony/ | 搜索命中 |
-| D-11 | Codex subagents 文档 | https://developers.openai.com/codex/subagents | 搜索命中 |
+| D-11 | Codex subagents 文档 | https://learn.chatgpt.com/docs/agent-configuration/subagents | 搜索命中；2026-12-28 由 developers.openai.com/codex/subagents 跳转到此 |
 | D-12 | gpt-oss | https://openai.com/index/introducing-gpt-oss/ | 知识确认 |
 | D-13 | GPT-5.4 | https://openai.com/index/introducing-gpt-5-4/ | 搜索命中 |
 | D-14 | GPT-5.5 | https://openai.com/index/introducing-gpt-5-5/ | 搜索命中 |

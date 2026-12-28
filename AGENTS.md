@@ -143,7 +143,7 @@
 5. 新内容先进入 `knowledge/F-frontier/`，`status: candidate`；
 6. 不根据模型名称猜测内部架构。
 
-已知限制：curl、WebFetch 和内置浏览器都会被 openai.com 拒绝（403）。可行方式是限定域名的 WebSearch，或由用户在自己的浏览器中打开后粘贴内容。
+访问方式：2026-12-28 实测 curl 可以取到 openai.com 的页面正文（此前返回 403；WebFetch 和内置浏览器未重测）。先用 curl 打开页面核验；若又被拒绝，改用限定域名的 WebSearch，或由用户在自己的浏览器中打开后粘贴内容。
 
 ---
 

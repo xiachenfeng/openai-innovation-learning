@@ -29,7 +29,7 @@ Last checked: 2026-10-23（限定 openai.com 域名的搜索，只查 o1 RL 表�
 
 ## 访问限制
 
-openai.com 对 curl、WebFetch、内置浏览器返回 403。可用方式：限定域名的 WebSearch，或用户在自己浏览器打开后粘贴。
+2026-12-28 实测：curl 可以取到 openai.com 的页面正文（抽查 2 页），`sources/official-sources.md` 等处的 64 个 OpenAI 网址都返回 200。此前 curl、WebFetch、内置浏览器都返回 403，后两种未重测。若又被拒绝，用限定域名的 WebSearch，或用户在自己浏览器打开后粘贴。
 
 ## Update Protocol
 

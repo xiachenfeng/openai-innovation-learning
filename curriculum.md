@@ -89,7 +89,7 @@ Track B 拆成两半，因为 Deliberative Alignment、CoT Monitoring 和 GPT-Re
 - 承接瓶颈：zero-shot 不稳定，few-shot 需要梯度更新
 - 核心：任务示例放进上下文、无梯度更新；zero/one/few-shot 的差异；能力与局限
 - 图：ICL 与 fine-tune 在"参数是否变化"和"信息进入路径"上的对比
-- 实验 E3：用 E1 的模型或 GPT-2 small 做 zero/few-shot 探针
+- 实验 E3：用 GPT-2 四个开源尺寸做 zero/few-shot 探针
 
 **Track A 完成标准**
 
@@ -275,7 +275,7 @@ Track B 拆成两半，因为 Deliberative Alignment、CoT Monitoring 和 GPT-Re
 4. 判断是否影响四条主线的因果链；影响则提议修改课程，不直接改
 5. 更新 `sources/source-status.md` 与 `timeline.md`
 
-当前待处理：GPT-6 Astra（2026-08 之后发布，尚未纳入任何主线），见 `knowledge/F-frontier/F-gpt-6-astra.md`。
+当前待处理：GPT-6 Astra（2026-09-03 发布，尚未纳入任何主线），见 `knowledge/F-frontier/F-gpt-6-astra.md`。
 
 ---
 
@@ -285,7 +285,7 @@ Track B 拆成两半，因为 Deliberative Alignment、CoT Monitoring 和 GPT-Re
 |---|---|---|---|---|
 | E1 | tiny GPT pretrain + SFT | A1–A2 | 起点 | 是 |
 | E2 | scaling-law 拟合 | A4 | E1 代码 | 是 |
-| E3 | in-context learning 探针 | A5 | E1 模型 | 是 |
+| E3 | in-context learning 探针 | A5 | GPT-2 四个开源尺寸 | 是 |
 | E4 | reward model + 策略优化 | B2–B3 | 小型 pretrained LM | 是 |
 | E5 | ORM vs PRM + pass@k | C1, C3 | 同一题集 | 是 |
 | E6 | agent loop + compaction | D3 | 起点 | 是 |

@@ -192,7 +192,7 @@ L(N, D) 的形状（论文常数画出，只看形状，绝对值不迁移）：
 ## 9. 后续影响
 
 - [[A5-gpt-3-in-context-learning]]：175B 的尺寸按这条曲线外推选定；
-- GPT-4 的 predictable scaling 把幂律变成训练前的预算工具（[[gpt-4]]）；
+- GPT-4 的 predictable scaling 把幂律变成训练前的预算工具（GPT-4 技术报告）；
 - Chinchilla 修正分配比例后，业界转向"小模型多数据"；
 - OpenAI 后续把幂律扩展到图像、视频、数学（Henighan 2020）和迁移学习（Hernandez 2021），两篇凭记忆写入，待核对；
 - 推理时算力的第二条 scaling 曲线是 [[C2-o1-rl-on-cot]] 的主题，那时"scaling"一词的对象从训练算力变成推理算力。

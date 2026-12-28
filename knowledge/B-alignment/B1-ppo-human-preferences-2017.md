@@ -240,7 +240,7 @@ PPO 的 Algorithm 1 见 §2.2 图：采样 → 算优势 → 同一批样本 K �
 
 ## 9. 后续影响
 
-直接影响 [[B2-rlhf-learning-to-summarize]]：2019 年 Ziegler 等把同一套 RM + RL 搬到 GPT-2 上（文本续写与摘要，5,000～60,000 条比较），策略优化器换成 PPO，并新增对初始策略的 KL 惩罚；2020 年 Learning to Summarize 把它做扎实并发现 RM 过优化。[[B3-instructgpt-chatgpt]] 的三阶段里，第二阶段 RM 的损失就是 §3.1 的公式换成"同一 prompt 的两条回答"，第三阶段就是 PPO 加 KL。更远：[[C1-process-supervision-prm]] 的 reward 落点从整段比较变成每一步；[[C2-o1-reasoning-rl]] 的 RL on CoT 是同一个"策略优化 + 学到的或可验证的 reward"框架。
+直接影响 [[B2-rlhf-learning-to-summarize]]：2019 年 Ziegler 等把同一套 RM + RL 搬到 GPT-2 上（文本续写与摘要，5,000～60,000 条比较），策略优化器换成 PPO，并新增对初始策略的 KL 惩罚；2020 年 Learning to Summarize 把它做扎实并发现 RM 过优化。[[B3-instructgpt-chatgpt]] 的三阶段里，第二阶段 RM 的损失就是 §3.1 的公式换成"同一 prompt 的两条回答"，第三阶段就是 PPO 加 KL。更远：[[C1-process-vs-outcome-supervision]] 的 reward 落点从整段比较变成每一步；[[C2-o1-rl-on-cot]] 的 RL on CoT 是同一个"策略优化 + 学到的或可验证的 reward"框架。
 
 ## 10. 与相关方法的区别
 
@@ -332,7 +332,7 @@ flowchart TB
 - **梯度仍是逐 token 打的。** 策略梯度 $\sum_t \hat A_t \nabla\log\pi_\theta(a_t\mid s_t)$，每个 token 各自更新自己的 log 概率，权重从 1 换成优势；序列级 reward 经 value function 与 GAE 摊到各 token（信用分配），交叉熵里没有这一步。准确说法：**序列级目标，token 级更新**。
 - **前缀来源变了。** 交叉熵永远在数据的真实前缀上训；RL 在模型自己生成的前缀上评分，被评的是它真写出来的那条回答。
 
-两点预埋：[[B2-rlhf-learning-to-summarize]] 的 KL 惩罚把一个 token 级的项（$\log\pi_\theta - \log\pi_{\mathrm{ref}}$，逐 token）加回 reward，RLHF 的总 reward 是"序列级 RM 分数 + token 级 KL"；[[C1-process-supervision-prm]] 把 reward 落点从整条推回每一步，是序列级与 token 级之间的中间粒度。
+两点预埋：[[B2-rlhf-learning-to-summarize]] 的 KL 惩罚把一个 token 级的项（$\log\pi_\theta - \log\pi_{\mathrm{ref}}$，逐 token）加回 reward，RLHF 的总 reward 是"序列级 RM 分数 + token 级 KL"；[[C1-process-vs-outcome-supervision]] 把 reward 落点从整条推回每一步，是序列级与 token 级之间的中间粒度。
 
 ### 11.3 "比平时高分就多做"，"平时"怎么定义（2026-10-15 追问）
 
@@ -558,7 +558,7 @@ $\mathrm{mean}\,L^{\mathrm{CLIP}}=0.3125$，$\mathrm{mean}\,L^{\mathrm{VF}}=0.10
 
 三个容易错的点：
 
-- **RM 不给逐 token 分。** 中间 token 的 reward 只有 KL 惩罚；RM 的分靠 $\gamma$ 折扣和 GAE **从末尾往前传**到每个 token，这就是信用分配。[[C1-process-supervision-prm]] 的 PRM 才是逐步打分。
+- **RM 不给逐 token 分。** 中间 token 的 reward 只有 KL 惩罚；RM 的分靠 $\gamma$ 折扣和 GAE **从末尾往前传**到每个 token，这就是信用分配。[[C1-process-vs-outcome-supervision]] 的 PRM 才是逐步打分。
 - **$\rho_t=1$ 时 clip 不起作用但梯度仍在。** 第一个 epoch 新旧策略相同，$\min$ 两项相等，梯度是 $\hat A_t\nabla\log\pi_\theta$；从第二个 epoch 起 $\rho_t$ 偏离 1，超出 $1\pm\epsilon$ 且方向"有利"的 token 梯度被截成 0。
 - **取平均的分母。** 实现上常按 batch 内全部 token 取平均而不是每条回答各自平均，长回答因此权重更大；这是实现细节，论文未规定。
 

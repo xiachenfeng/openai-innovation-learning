@@ -7,7 +7,7 @@ status: candidate
 mastery: 0
 importance: 0
 created: 2026-09-13
-updated: 2026-09-13
+updated: 2026-12-28
 source_check: 2026-09-13
 sources:
   - https://openai.com/index/gpt-6-astra/
@@ -22,7 +22,7 @@ tags: [openai, track/F, status/candidate]
 
 ## 候选结论
 
-GPT-6 Astra 是 2026-08-01 之后发布的 OpenAI 最新 GPT 主线模型，官方称其在 computer use、browsing、software engineering、cybersecurity 等方向达到 SOTA，并称是"最对齐的模型"。
+GPT-6 Astra 是 2026-09-03 发布的 OpenAI GPT 主线模型（截至 2026-09-19 检索为最新），官方称其在 computer use、browsing、software engineering、cybersecurity 等方向达到 SOTA，并称是"最对齐的模型"。
 
 ## 当前证据
 

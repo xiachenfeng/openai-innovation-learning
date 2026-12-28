@@ -8,7 +8,7 @@ Last updated: 2026-12-27（流程规则调整；本文件只写阶段、当前�
 
 ## Time Budget
 
-每周 3～4 小时，用户偏好拆成多次 40 分钟。目标：转岗。算力：一台 NVIDIA 4090 云主机。模型 API key：第 5 周前再办。
+每周 3～4 小时，用户偏好拆成多次 40 分钟。目标：转岗。算力：一台 NVIDIA 4090 云主机。模型 API key：进 Track C（E5）前办。
 
 时间分配规则（幂律原则，见 curriculum.md 设计原则 2）：
 - 每周最多一个课程节点，不因为"感觉慢"加速；
@@ -29,7 +29,7 @@ B1 PPO 与 Learning from Human Preferences：已讲解，复述与检查题未�
 
 ## Source Baseline
 
-截至 2026-09-13：GPT 主线最新公开模型为 GPT-6 Astra（2026-08 之后发布，尚未纳入课程，见 knowledge/F-frontier）。GPT-5.6 系列（Sol/Terra/Luna）为课程 Track C、D 引用的最新已分类版本。所有前沿模型的完整底层架构均未公开。
+截至 2026-09-13：GPT 主线最新公开模型为 GPT-6 Astra（2026-09-03 发布，尚未纳入课程，见 knowledge/F-frontier）。GPT-5.6 系列（Sol/Terra/Luna）为课程 Track C、D 引用的最新已分类版本。所有前沿模型的完整底层架构均未公开。
 
 ## Recent Progress
 
