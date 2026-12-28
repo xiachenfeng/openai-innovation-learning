@@ -80,6 +80,7 @@
 ## Session Start
 
 1. 获取日期；先 `git pull --ff-only origin main`，把学习者从云主机推上来的代码与结果 CSV 拉下来，若因本地有推送失败留下的提交而无法快进，改用 `git pull --rebase --autostash origin main`；仍失败或有冲突要立刻报告；
+   拉取后运行 `git status --short`：有遗留的未提交改动（学习者手动改的，或上次 session 中途关掉留下的）就在报告里逐个列出文件和改了什么，问学习者要不要提交；同意后用 `tools/save-session.sh` 单独提交，不与本次 session 的改动混在一起。可能属于另一个正在进行的 session 的要注明，没得到同意不提交、不还原；没有遗留就不提；
 2. 读取 curriculum、timeline、state、source status、inbox 和最近 sessions；
 3. 检查本周周报，并从 `state/review-queue.md` 说明本周复测块做了没有、排了哪几题；
 4. 读 `state/todo.md`，把所有未完成的待办练习原样列出（编号、要做什么、在哪），放在报告最前面；当天第一次 session 必列，同一天后续 session 只列新增或仍未完成的；
