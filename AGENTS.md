@@ -116,7 +116,7 @@
 3. 表格单元格里不放公式和 `|`；符号表用"记号 / 含义 / 对应步骤"三列，记号用反引号包住；
 4. 知识卡里照旧用 LaTeX，但同一段内容写进对话时必须按第 1 条转写，不能原样复制。
 
-机制保障：`.claude/settings.json` 注册了 Stop hook `.claude/hooks/check-chat-latex.py`。每次回复结束前它扫描最后一条 assistant 消息（忽略代码块和行内代码），命中 `$...$`、LaTeX 命令、裸写 `<s>`/`<e>`、表格里的 `$` 时拒绝结束并要求重写；同一轮只拦一次，避免死循环。改规则先改脚本里的 `CHECKS`。
+机制保障：`.claude/settings.json` 注册了 Stop hook `.claude/hooks/check-chat-latex.py`。每次回复结束前它扫描最后一条 assistant 消息（忽略代码块和行内代码），命中 `$...$`、LaTeX 命令、裸写 `<s>`/`<e>`、表格里的 `$` 时拒绝结束并要求重写；同一轮只拦一次，避免死循环。Codex 由 `.codex/hooks.json` 注册同一份脚本，不另存副本；新机器上或 `hooks.json` 改动后，要在 Codex 里用 `/hooks` 审核信任一次才会运行。改规则先改脚本里的 `CHECKS`。
 
 ### 画图分工（三档）
 

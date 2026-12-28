@@ -7,6 +7,10 @@
   3. 表格单元格里的 $。
 命中则返回 decision=block，让模型按 AGENTS.md「对话里的公式与特殊符号」重写。
 知识卡文件不受影响，本脚本只看对话文本。
+
+Claude Code（.claude/settings.json）与 Codex（.codex/hooks.json）共用本脚本。
+两者都在输入的 last_assistant_message 里直接给出最后一条回复；没有这个字段的
+旧版 Claude Code 才去读 transcript 文件。
 """
 import json
 import re
@@ -60,10 +64,11 @@ def main() -> None:
     # 已经因为本 hook 续写过一次，不再拦，避免死循环
     if data.get("stop_hook_active"):
         return
-    path = data.get("transcript_path")
-    if not path:
-        return
-    text = strip_code(last_assistant_text(path))
+    if "last_assistant_message" in data:
+        raw = data["last_assistant_message"] or ""  # 没有回复时为 null
+    else:
+        raw = last_assistant_text(data.get("transcript_path") or "")
+    text = strip_code(raw)
     hits = []
     for pat, why in CHECKS:
         m = re.search(pat, text, flags=re.M)
